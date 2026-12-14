@@ -1,0 +1,2 @@
+# Heroku Python buildpack entrypoint (usa la estructura requirements/ del repo).
+-r requirements/prod.txt
