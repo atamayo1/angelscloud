@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+db.sqlite3
+media/
+staticfiles/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.local
+.env.local
+
+# Tooling / OS
+.DS_Store
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+*.log
+
+# Editors
+.idea/
+.vscode/

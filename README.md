@@ -1,0 +1,78 @@
+# 🎧 AngelsCloud — El Paraíso Musical
+
+MVP de un **estudio musical con IA**: sube tu canción y sal con **master**,
+**stems** y **metadata** listos. El paraíso donde el talento manda.
+
+> Repositorio: https://github.com/atamayo1/angelscloud
+
+## Stack
+
+| Capa | Tecnología | Deploy |
+|------|-----------|--------|
+| Frontend | ReactTS + Vite + React Router + Tailwind + shadcn/ui + TanStack Query | Netlify |
+| API | Django + DRF + SimpleJWT + drf-spectacular | Heroku (web dyno) |
+| Jobs | Celery + Redis (mismo Django) | Heroku (worker dyno) |
+| Audio/IA | Python en Modal (demucs / mastering / librosa) | Modal |
+| Datos | Heroku Postgres + Heroku Redis | Heroku |
+| Archivos | Cloudflare R2 (`django-storages`) | Cloudflare |
+| Pagos | Mercado Pago (créditos) | — |
+
+## Estructura
+
+```
+AngelsCloud/
+├─ frontend/       # ReactTS SPA (Netlify)
+├─ backend/        # Django + DRF + Celery (Heroku)
+├─ audio_service/  # Modal audio ML
+├─ docs/           # master plan + ADRs + deploy
+└─ docker-compose.yml
+```
+
+## Desarrollo local
+
+### 1. Backend (Django)
+
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements/dev.txt
+cp .env.example .env          # ajusta si usas Postgres/Redis de docker
+python manage.py migrate
+python manage.py loaddata apps/billing/fixtures/credit_packs.json
+python manage.py createsuperuser
+python manage.py runserver    # http://localhost:8000  (API + /api/docs/)
+```
+
+> Development usa SQLite y ejecuta Celery en modo *eager* (sin worker).
+
+### 2. Frontend (React)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env          # VITE_API_URL=http://localhost:8000
+npm run dev                   # http://localhost:5173
+```
+
+### 3. Servicios opcionales (Docker)
+
+```bash
+docker compose up -d          # Postgres :5432 + Redis :6379
+# En backend/.env:
+# DATABASE_URL=postgres://angels:angels@localhost:5432/angelscloud
+# REDIS_URL=redis://localhost:6379/0
+```
+
+## Endpoints clave
+
+- `GET /api/health/` — salud
+- `POST /api/auth/register/` · `POST /api/auth/token/` — auth JWT
+- `POST /api/studio/jobs/` — crear job (multipart: `audio`, `kind`)
+- `GET /api/billing/wallet/` · `POST /api/billing/checkout/` — créditos
+- `GET /api/docs/` — Swagger
+
+## Deploy
+
+Ver [`docs/deploy.md`](docs/deploy.md) y el plan completo en
+[`docs/master-plan.md`](docs/master-plan.md).
