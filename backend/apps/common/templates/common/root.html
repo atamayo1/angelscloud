@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AngelsCloud API — Documentación</title>
+<meta name="description" content="API de AngelsCloud: el paraíso musical. Swagger, schema OpenAPI y accesos rápidos.">
+<style>
+  :root{
+    --ink-900:#150f2e; --ink-800:#1d1740; --ink-700:#2a2158;
+    --cielo:#5ab4f2; --cielo-soft:#78bff6; --loto:#b98ee0;
+    --text:#e8e9f5; --muted:#a6a8c8; --ok:#3ddc84; --bad:#ff6b81;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 520px at 15% -10%, rgba(90,180,242,.28), transparent 60%),
+      radial-gradient(1000px 560px at 95% 110%, rgba(185,142,224,.30), transparent 60%),
+      var(--ink-900);
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:48px 20px 40px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{
+    width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--cielo),var(--loto));
+    font-size:26px;color:#fff;box-shadow:0 10px 30px rgba(90,180,242,.35);
+  }
+  h1{font-size:32px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:6px 0 0}
+  .badge{
+    font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--ink-700);color:var(--muted);background:rgba(29,23,64,.7)
+  }
+  .status{margin-left:auto;font-size:13px;font-weight:600}
+  .status .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--muted)}
+  .status.ok{color:var(--ok)} .status.ok .dot{background:var(--ok)}
+  .status.bad{color:var(--bad)} .status.bad .dot{background:var(--bad)}
+  .hero{
+    margin-top:28px;padding:28px;border-radius:20px;
+    background:linear-gradient(120deg,rgba(90,180,242,.18),rgba(21,15,46,.4) 45%,rgba(185,142,224,.22));
+    border:1px solid var(--ink-700);
+  }
+  .hero p{margin:0;color:var(--muted);line-height:1.6;max-width:640px}
+  .hero strong{color:var(--text)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:20px}
+  .card{
+    display:block;text-decoration:none;color:var(--text);
+    background:var(--ink-800);border:1px solid var(--ink-700);border-radius:16px;
+    padding:20px;transition:transform .15s ease,border-color .15s ease;
+  }
+  .card:hover,.card:focus-visible{transform:translateY(-2px);border-color:var(--cielo);outline:none}
+  .card .icon{font-size:22px}
+  .card h2{font-size:16px;margin:10px 0 4px}
+  .card p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+  .card .url{margin-top:10px;font-size:12px;color:var(--cielo-soft);word-break:break-all}
+  .card.primary{background:linear-gradient(135deg,rgba(90,180,242,.22),rgba(185,142,224,.22))}
+  section.endpoints{margin-top:28px;background:var(--ink-800);border:1px solid var(--ink-700);border-radius:16px;padding:22px}
+  section.endpoints h2{margin:0 0 14px;font-size:17px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--ink-700);vertical-align:top}
+  th{color:var(--muted);font-weight:600;border-top:0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cielo-soft)}
+  .method{font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--ink-700)}
+  footer{margin-top:28px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}
+  footer a{color:var(--cielo-soft);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">♪</div>
+    <div>
+      <h1>AngelsCloud <span style="color:var(--loto)">API</span></h1>
+      <p class="sub">El Paraíso Musical · Estudio con IA</p>
+    </div>
+    <span class="badge">{{ service }} · v{{ version }}</span>
+    <span class="status" id="health"><span class="dot"></span>verificando…</span>
+  </header>
+
+  <div class="hero">
+    <p>
+      Bienvenido a la API de <strong>AngelsCloud</strong>: sube tu canción y sal con
+      <strong>master, stems y metadata</strong> listos. Desde aquí puedes abrir la
+      documentación interactiva (<strong>Swagger</strong>), descargar el schema
+      OpenAPI o ir directo a la app web.
+    </p>
+  </div>
+
+  <nav class="grid" aria-label="Accesos rápidos">
+    <a class="card primary" href="/api/docs/">
+      <div class="icon" aria-hidden="true">📘</div>
+      <h2>Swagger UI</h2>
+      <p>Documentación interactiva: prueba todos los endpoints desde el navegador.</p>
+      <div class="url">/api/docs/</div>
+    </a>
+    <a class="card" href="/api/schema/">
+      <div class="icon" aria-hidden="true">🧩</div>
+      <h2>OpenAPI Schema</h2>
+      <p>Contrato de la API en formato OpenAPI para SDKs y clientes.</p>
+      <div class="url">/api/schema/</div>
+    </a>
+    <a class="card" href="/api/health/">
+      <div class="icon" aria-hidden="true">💚</div>
+      <h2>Health Check</h2>
+      <p>Estado del servicio en tiempo real (liveness/readiness).</p>
+      <div class="url">/api/health/</div>
+    </a>
+    <a class="card" href="https://angelscloud.netlify.app">
+      <div class="icon" aria-hidden="true">🎧</div>
+      <h2>App Web</h2>
+      <p>La experiencia para artistas: estudio IA, biblioteca y créditos.</p>
+      <div class="url">angelscloud.netlify.app</div>
+    </a>
+    <a class="card" href="/admin/">
+      <div class="icon" aria-hidden="true">🛠️</div>
+      <h2>Admin</h2>
+      <p>Backoffice privado (Django Admin) para operar la plataforma.</p>
+      <div class="url">/admin/</div>
+    </a>
+  </nav>
+
+  <section class="endpoints" aria-label="Endpoints principales">
+    <h2>Endpoints principales</h2>
+    <table>
+      <tr><th>Grupo</th><th>Método</th><th>Ruta</th><th>Descripción</th></tr>
+      <tr><td>Auth</td><td><span class="method">POST</span></td><td><code>/api/auth/register/</code></td><td>Crear cuenta (bono de bienvenida)</td></tr>
+      <tr><td>Auth</td><td><span class="method">POST</span></td><td><code>/api/auth/token/</code></td><td>Login JWT</td></tr>
+      <tr><td>Auth</td><td><span class="method">GET</span></td><td><code>/api/auth/me/</code></td><td>Usuario actual + créditos</td></tr>
+      <tr><td>Estudio IA</td><td><span class="method">GET/POST</span></td><td><code>/api/studio/jobs/</code></td><td>Master, stems y metadata</td></tr>
+      <tr><td>Biblioteca</td><td><span class="method">GET/POST</span></td><td><code>/api/tracks/</code></td><td>Tus tracks y publicación</td></tr>
+      <tr><td>Artistas</td><td><span class="method">GET</span></td><td><code>/api/artists/{slug}/</code></td><td>Página pública del artista</td></tr>
+      <tr><td>Créditos</td><td><span class="method">GET</span></td><td><code>/api/billing/wallet/</code></td><td>Saldo y packs de créditos</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    AngelsCloud · El artista se queda con su talento ·
+    <a href="https://angelscloud.netlify.app/terminos">Términos</a> ·
+    <a href="https://angelscloud.netlify.app/privacidad">Privacidad</a> ·
+    <a href="https://angelscloud.netlify.app/dmca">Derechos de autor</a>
+  </footer>
+</div>
+
+<script>
+  (async () => {
+    const el = document.getElementById('health');
+    try {
+      const r = await fetch('/api/health/');
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      el.className = 'status ok';
+      el.innerHTML = '<span class="dot"></span>online · ' + d.service + ' v' + d.version;
+    } catch (e) {
+      el.className = 'status bad';
+      el.innerHTML = '<span class="dot"></span>sin conexión';
+    }
+  })();
+</script>
+</body>
+</html>

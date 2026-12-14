@@ -8,7 +8,10 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.common.views import RootView
+
 urlpatterns = [
+    path('', RootView.as_view(), name='root'),
     path('admin/', admin.site.urls),
     path('api/', include('apps.common.urls')),
     path('api/auth/', include('apps.accounts.urls')),
