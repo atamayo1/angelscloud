@@ -156,8 +156,9 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TIMEZONE = TIME_ZONE
 
-# URL del Audio Service (Modal). Vacío = stub local.
+# El simulador se habilita exclusivamente en los settings de desarrollo.
 AUDIO_SERVICE_URL = env('AUDIO_SERVICE_URL', default='')
+ALLOW_AUDIO_STUB = False
 
 # URL pública del backend (para pasar URLs absolutas de audio al Audio Service).
 BACKEND_BASE_URL = env('BACKEND_BASE_URL', default='http://localhost:8000')

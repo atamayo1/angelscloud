@@ -63,7 +63,10 @@ ReactTS (Netlify) ──REST/JWT──► Django+DRF (Heroku web dyno)
 4. Modal: demucs (stems) / pedalboard+pyloudnorm (master) / librosa (metadata) → R2.
 5. Job `done` con `outputs` (URLs). Front hace polling y muestra antes/después.
 
-Sin `AUDIO_SERVICE_URL` configurado, el task corre un stub local (usable en dev).
+Sin `AUDIO_SERVICE_URL`, solo los settings de desarrollo permiten el simulador.
+En producción, crear un job devuelve 503 antes de guardar audio o cobrar créditos.
+Los jobs previamente encolados fallan y se reembolsan si falta el servicio.
+Ver [operación del Estudio](studio-stability.md).
 
 ## Modelo de negocio (MVP)
 

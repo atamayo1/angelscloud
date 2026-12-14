@@ -8,7 +8,7 @@ from apps.billing.domain import InsufficientCredits
 
 from .adapters.queue import CeleryJobQueue
 from .application.use_cases import create_studio_job
-from .domain import InvalidKind, MissingAudio
+from .domain import InvalidKind, MissingAudio, StudioUnavailable
 from .models import StudioJob
 from .serializers import StudioJobCreateSerializer, StudioJobSerializer
 
@@ -36,6 +36,11 @@ class StudioJobListCreateView(generics.ListCreateAPIView):
             return Response(
                 {'detail': str(exc)},
                 status=status.HTTP_402_PAYMENT_REQUIRED,
+            )
+        except StudioUnavailable as exc:
+            return Response(
+                {'detail': str(exc)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response(
             StudioJobSerializer(job, context={'request': request}).data,

@@ -35,11 +35,12 @@ reproducción real en Chrome (desktop, detalle con waveform, móvil 390px, modo 
 - [ ] R2 + uploads firmados · Modal con pago (GPU T4) · `AUDIO_SERVICE_URL`
 - [ ] Mercado Pago real (SDK oficial + firma de webhook) — hoy sandbox
 - [ ] Verificación de email, recuperación de contraseña, OAuth Google
-- [ ] Quitar el candado SSO de Netlify (sitio público)
+- [x] Portada y /studio accesibles sin sesión de Netlify (HTTP 200)
 
 ## Fase 4 — Ecosistema artista 🚧
 
-- [x] Estudio IA: master A/B, stems, metadata (con stub hasta pagar Modal)
+- [x] Interfaz del Estudio IA para master A/B, stems y metadata. Simulador solo en desarrollo.
+- [ ] Verificar un resultado real con Modal y el bucket privado `angelscloud` de R2.
 - [ ] Pipeline FFmpeg (transcodificación, waveform auto, thumbnails)
 - [ ] «Cover» generativa (bloqueada en API hasta existir en Modal)
 - [ ] Creator Studio con analíticas reales (plays/likes ya se registran)

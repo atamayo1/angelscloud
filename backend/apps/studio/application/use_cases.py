@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from apps.billing.application.ports import WalletRepository
 from apps.tracks.models import Track
 
-from ..domain import MissingAudio, cost_for
+from ..domain import MissingAudio, StudioUnavailable, cost_for
 from ..models import StudioJob
+from .availability import ensure_audio_available
 from .ports import AudioService, JobQueue
 
 
@@ -31,6 +33,8 @@ def create_studio_job(
     track=None,
 ) -> StudioJob:
     cost = cost_for(kind)
+    # Check before writing a file, creating a track, or charging the wallet.
+    ensure_audio_available()
 
     with transaction.atomic():
         resolved = track
@@ -53,7 +57,26 @@ def create_studio_job(
             credits_cost=cost,
         )
 
-    queue.enqueue(job.pk)
+    try:
+        queue.enqueue(job.pk)
+    except Exception as exc:  # noqa: BLE001
+        # Delivery can fail before OR after the broker accepted the message.
+        # Cancel only a queued job; a worker that already claimed it owns it.
+        with transaction.atomic():
+            cancelled = StudioJob.objects.filter(
+                pk=job.pk, status=StudioJob.Status.QUEUED,
+            ).update(
+                status=StudioJob.Status.FAILED,
+                error='No se pudo iniciar el procesamiento. Créditos devueltos.',
+                updated_at=timezone.now(),
+            )
+            if cancelled:
+                wallets.add(user, cost)
+        if cancelled:
+            raise StudioUnavailable(
+                'No se pudo iniciar el procesamiento. '
+                'Tus créditos se han devuelto. Inténtalo más tarde.'
+            ) from exc
     job.refresh_from_db()
     return job
 
@@ -87,13 +110,13 @@ def run_job(
     audio_service: AudioService,
     wallets: WalletRepository | None = None,
 ) -> None:
-    job = StudioJob.objects.filter(pk=job_id).first()
-    if job is None:
+    # Atomic claim: duplicate deliveries and cancelled jobs cannot run again.
+    claimed = StudioJob.objects.filter(
+        pk=job_id, status=StudioJob.Status.QUEUED,
+    ).update(status=StudioJob.Status.RUNNING, updated_at=timezone.now())
+    if not claimed:
         return
-
-    already_failed = job.status == StudioJob.Status.FAILED
-    job.status = StudioJob.Status.RUNNING
-    job.save(update_fields=['status', 'updated_at'])
+    job = StudioJob.objects.get(pk=job_id)
 
     try:
         outputs = audio_service.process(
@@ -110,8 +133,8 @@ def run_job(
         job.status = StudioJob.Status.FAILED
         job.error = str(exc)
         # Si el job falla, los créditos cobrados se devuelven al artista.
-        # El guard evita un doble reembolso si la tarea se re-ejecuta.
-        if wallets is not None and job.credits_cost and not already_failed:
+        # La reclamación atómica impide procesar/reembolsar entregas duplicadas.
+        if wallets is not None and job.credits_cost:
             try:
                 wallets.add(job.user, job.credits_cost)
             except Exception as refund_exc:  # noqa: BLE001

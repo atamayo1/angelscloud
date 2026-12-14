@@ -1,10 +1,14 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from apps.billing.adapters.wallets import DjangoWalletRepository
 from apps.tracks.models import Track
 
+from .adapters.audio import get_audio_service
 from .application.use_cases import create_studio_job, run_job
 from .models import StudioJob
 
@@ -207,3 +211,121 @@ class StudioApiTests(APITestCase):
         self.assertEqual(track.bpm, 120.0)
         self.assertEqual(track.musical_key, 'A')
         self.assertEqual(track.status, Track.Status.READY)
+
+
+@override_settings(AUDIO_SERVICE_URL='', ALLOW_AUDIO_STUB=False)
+class StudioUnavailableTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='offline', password='beat12345')
+        DjangoWalletRepository().add(self.user, 5)
+        self.client.force_authenticate(self.user)
+
+    def test_production_rejects_without_charging_or_storing_audio(self):
+        with patch('apps.studio.application.use_cases.Track.objects.create') as create:
+            response = self.client.post(
+                '/api/studio/jobs/',
+                {'kind': 'master', 'audio': make_audio()},
+                format='multipart',
+            )
+        self.assertEqual(response.status_code, 503, response.content)
+        self.assertIn('No se descontarán créditos', response.json()['detail'])
+        self.assertEqual(DjangoWalletRepository().get_or_create(self.user).credits, 5)
+        self.assertFalse(StudioJob.objects.exists())
+        create.assert_not_called()
+
+    def test_queued_job_without_service_fails_and_refunds_only_once(self):
+        wallets = DjangoWalletRepository()
+        wallets.spend(self.user, 3)
+        job = StudioJob.objects.create(user=self.user, kind='stems', credits_cost=3)
+        run_job(job.pk, audio_service=get_audio_service(), wallets=wallets)
+        run_job(job.pk, audio_service=get_audio_service(), wallets=wallets)
+        job.refresh_from_db()
+        self.assertEqual(job.status, StudioJob.Status.FAILED)
+        self.assertEqual(job.outputs, {})
+        self.assertEqual(wallets.get_or_create(self.user).credits, 5)
+
+    @override_settings(AUDIO_SERVICE_URL='https://audio.example.test')
+    def test_configured_service_can_queue_without_stub(self):
+        track = Track.objects.create(user=self.user, title='t')
+        queue = FakeQueue()
+        job = create_studio_job(
+            user=self.user, kind='master', track=track,
+            wallets=DjangoWalletRepository(), queue=queue,
+        )
+        self.assertEqual(queue.enqueued, [job.pk])
+        self.assertEqual(job.status, StudioJob.Status.QUEUED)
+        self.assertEqual(DjangoWalletRepository().get_or_create(self.user).credits, 4)
+
+    @override_settings(AUDIO_SERVICE_URL='   ')
+    def test_whitespace_url_does_not_enable_processing(self):
+        response = self.client.post(
+            '/api/studio/jobs/',
+            {'kind': 'metadata', 'audio': make_audio()},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(DjangoWalletRepository().get_or_create(self.user).credits, 5)
+
+
+class StudioQueueSafetyTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='queue', password='beat12345')
+        self.wallets = DjangoWalletRepository()
+        self.wallets.add(self.user, 5)
+        self.client.force_authenticate(self.user)
+        self.track = Track.objects.create(user=self.user, title='t')
+
+    def test_queue_failure_refunds_and_late_delivery_does_not_process(self):
+        with patch(
+            'apps.studio.adapters.queue.CeleryJobQueue.enqueue',
+            side_effect=ConnectionError('internal broker details'),
+        ):
+            response = self.client.post(
+                '/api/studio/jobs/',
+                {'kind': 'stems', 'track': self.track.pk},
+                format='json',
+            )
+        self.assertEqual(response.status_code, 503, response.content)
+        self.assertNotIn('internal broker', str(response.json()))
+        job = StudioJob.objects.get(user=self.user)
+        self.assertEqual(job.status, StudioJob.Status.FAILED)
+        self.assertEqual(self.wallets.get_or_create(self.user).credits, 5)
+        audio = FakeAudio()
+        run_job(job.pk, audio_service=audio, wallets=self.wallets)
+        self.assertEqual(audio.calls, [])
+        self.assertEqual(self.wallets.get_or_create(self.user).credits, 5)
+
+    def test_delivery_error_after_processing_does_not_refund_success(self):
+        audio = FakeAudio()
+
+        def accepted_then_error(job_id):
+            run_job(job_id, audio_service=audio, wallets=self.wallets)
+            raise ConnectionError('lost acknowledgement')
+
+        with patch(
+            'apps.studio.adapters.queue.CeleryJobQueue.enqueue',
+            side_effect=accepted_then_error,
+        ):
+            response = self.client.post(
+                '/api/studio/jobs/',
+                {'kind': 'master', 'track': self.track.pk},
+                format='json',
+            )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()['status'], StudioJob.Status.DONE)
+        self.assertEqual(self.wallets.get_or_create(self.user).credits, 4)
+
+    def test_duplicate_delivery_during_processing_is_ignored(self):
+        job = StudioJob.objects.create(user=self.user, kind='master')
+        duplicate_audio = FakeAudio()
+
+        class ReentrantAudio:
+            def process(inner, **kwargs):
+                run_job(job.pk, audio_service=duplicate_audio, wallets=self.wallets)
+                return {'master': 'https://audio.example.test/master.wav'}
+
+        run_job(job.pk, audio_service=ReentrantAudio(), wallets=self.wallets)
+        run_job(job.pk, audio_service=duplicate_audio, wallets=self.wallets)
+        self.assertEqual(duplicate_audio.calls, [])
+        job.refresh_from_db()
+        self.assertEqual(job.status, StudioJob.Status.DONE)

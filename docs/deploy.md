@@ -116,15 +116,17 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
 > https://angelscloud-api-72f942218fea.herokuapp.com (web+worker Basic,
 > Postgres essential-0, Redis mini; `/api/health/` y `/api/docs/` en 200;
 > E2E registro→job→wallet verificado en prod) · frontend con paleta cielo-loto
-> en https://angelscloud.netlify.app (pendiente: apagar el SSO/login de
-> Netlify en el dashboard para hacerlo público) · Modal: imagen construida,
-> deploy pendiente de método de pago en Modal (GPU T4). Pendiente también:
-> R2 (paso 1) + secretos en Modal + `AUDIO_SERVICE_URL` en Heroku.
+> en https://angelscloud.netlify.app. La portada y /studio responden HTTP 200
+> sin sesión de Netlify. El bucket privado `angelscloud` ya existe en R2.
+> Aún falta configurar el acceso de Heroku y Modal al bucket, desplegar el
+> servicio de audio y definir `AUDIO_SERVICE_URL` en Heroku. La validación
+> previa con simulador no acredita que el audio se haya procesado en Modal.
 
-- [ ] `GET https://angelscloud-api.herokuapp.com/api/health/` → ok
-- [ ] `GET .../api/docs/` carga Swagger
+- [x] `GET https://angelscloud-api-72f942218fea.herokuapp.com/api/health/` → ok
+- [x] `GET .../api/docs/` responde 200
 - [ ] Registro + login desde el front (Netlify)
-- [ ] Subir un audio → job `done` (stub si Modal aún no está)
+- [ ] Sin Modal en producción, verificar 503 y saldo intacto al solicitar un trabajo.
+- [ ] Con R2 y Modal conectados, subir audio y comprobar el resultado descargado.
 - [ ] Comprar pack (checkout stub) y ver créditos
 
 ---

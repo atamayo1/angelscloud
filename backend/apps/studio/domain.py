@@ -14,6 +14,16 @@ class MissingAudio(StudioError):
     """No audio was provided for the job."""
 
 
+class StudioUnavailable(StudioError):
+    """Studio cannot safely accept or process this job."""
+
+
+AUDIO_UNAVAILABLE_MESSAGE = (
+    'El procesamiento de audio aún no está disponible. '
+    'No se descontarán créditos. Inténtalo más tarde.'
+)
+
+
 # 'cover' (carátula generativa) no está implementado en el Audio Service
 # (Modal) todavía: no se ofrece ni se cobra hasta implementarlo.
 KINDS = ('master', 'stems', 'metadata')
