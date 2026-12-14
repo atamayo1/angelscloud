@@ -25,6 +25,30 @@ class ArtistProfileApiTests(APITestCase):
         self.assertEqual(body['name'], 'beat')
         self.assertEqual(body['slug'], 'beat')
 
+    def test_list_public_artists_search_and_order(self):
+        self.client.get('/api/artists/me/')
+        artist = self.user.artist
+        Track.objects.create(
+            user=self.user, title='Hit', audio='tracks/demo/hit.wav',
+            is_public=True, play_count=50, artist=artist,
+        )
+        other = User.objects.create_user(username='otro', password='otro12345')
+        self.client.force_authenticate(other)
+        self.client.get('/api/artists/me/')
+        Track.objects.create(
+            user=other, title='Tema', audio='tracks/demo/tema.wav',
+            is_public=True, play_count=5, artist=other.artist,
+        )
+        self.client.force_authenticate(None)
+
+        resp = self.client.get('/api/artists/')
+        self.assertEqual(resp.status_code, 200, resp.content)
+        names = [a['name'] for a in resp.json()['results']]
+        self.assertEqual(names, ['beat', 'otro'])
+
+        resp = self.client.get('/api/artists/?q=OTR')
+        self.assertEqual([a['name'] for a in resp.json()['results']], ['otro'])
+
     def test_me_updates_name_and_bio(self):
         self.client.get('/api/artists/me/')
         resp = self.client.patch(

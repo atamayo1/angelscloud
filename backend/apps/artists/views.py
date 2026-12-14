@@ -15,12 +15,12 @@ class ArtistListView(generics.ListAPIView):
         qs = (
             Artist.objects.filter(tracks__is_public=True)
             .distinct()
-            .order_by('-total_plays_sort', 'name')
             .annotate(
                 total_plays_sort=models.Sum(
                     'tracks__play_count', filter=models.Q(tracks__is_public=True)
                 )
             )
+            .order_by('-total_plays_sort', 'name')
         )
         q = (self.request.query_params.get('q') or '').strip()
         if q:

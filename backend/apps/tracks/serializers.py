@@ -87,7 +87,7 @@ class PlaylistSerializer(serializers.ModelSerializer):
             'track_count',
             'created_at',
         )
-        read_only_fields = ('id', 'created_at')
+        read_only_fields = ('id', 'user', 'created_at')
 
     @extend_schema_field(serializers.IntegerField())
     def get_track_count(self, obj):
