@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APITestCase
 
+from apps.tracks.models import Track
+
 User = get_user_model()
 
 
@@ -89,5 +91,108 @@ class PublishFlowApiTests(APITestCase):
 
         resp = self.client.patch(
             f'/api/tracks/{track_id}/', {'is_public': True}, format='json'
+        )
+        self.assertEqual(resp.status_code, 404)
+
+
+class CatalogApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='beat', password='beat12345')
+        self.public = Track.objects.create(
+            user=self.user, title='Paraíso Solar', audio='tracks/demo/x.wav',
+            genre=Track.Genre.AFRO_HOUSE, is_public=True, play_count=7,
+        )
+        self.private = Track.objects.create(
+            user=self.user, title='Borrador Privado', audio='tracks/demo/y.wav',
+            genre=Track.Genre.POP, is_public=False,
+        )
+
+    def test_anon_lists_only_public_tracks(self):
+        self.client.force_authenticate(None)
+        resp = self.client.get('/api/tracks/')
+        self.assertEqual(resp.status_code, 200, resp.content)
+        titles = [t['title'] for t in resp.json()['results']]
+        self.assertEqual(titles, ['Paraíso Solar'])
+
+    def test_anon_reads_public_detail_but_not_private(self):
+        self.assertEqual(self.client.get(f'/api/tracks/{self.public.pk}/').status_code, 200)
+        self.assertEqual(self.client.get(f'/api/tracks/{self.private.pk}/').status_code, 404)
+
+    def test_search_and_genre_filters(self):
+        resp = self.client.get('/api/tracks/?q=paraíso')
+        self.assertEqual([t['title'] for t in resp.json()['results']], ['Paraíso Solar'])
+        resp = self.client.get('/api/tracks/?genre=pop')
+        self.assertEqual(resp.json()['results'], [])
+
+
+class LikesPlaylistsHistoryTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='beat', password='beat12345')
+        self.client.force_authenticate(self.user)
+        self.track = Track.objects.create(
+            user=self.user, title='Espejo', audio='tracks/demo/z.wav',
+            genre=Track.Genre.TECH_HOUSE, is_public=True,
+        )
+        self.other_track = Track.objects.create(
+            user=self.user, title='Horizonte', audio='tracks/demo/w.wav',
+            genre=Track.Genre.POP, is_public=True,
+        )
+
+    def test_like_toggles_and_lists(self):
+        resp = self.client.post(f'/api/tracks/{self.track.pk}/like/')
+        self.assertEqual(resp.json(), {'liked': True, 'likes_count': 1})
+        resp = self.client.post(f'/api/tracks/{self.track.pk}/like/')
+        self.assertEqual(resp.json(), {'liked': False, 'likes_count': 0})
+        self.client.post(f'/api/tracks/{self.track.pk}/like/')
+        liked = self.client.get('/api/tracks/liked/')
+        self.assertEqual([t['title'] for t in liked.json()], ['Espejo'])
+
+    def test_play_increments_and_recent_order(self):
+        self.client.post(f'/api/tracks/{self.track.pk}/play/')
+        self.client.post(f'/api/tracks/{self.other_track.pk}/play/')
+        self.track.refresh_from_db()
+        self.assertEqual(self.track.play_count, 1)
+        recent = self.client.get('/api/tracks/recently-played/')
+        self.assertEqual([t['title'] for t in recent.json()], ['Horizonte', 'Espejo'])
+
+    def test_playlist_add_duplicate_remove(self):
+        resp = self.client.post(
+            '/api/tracks/playlists/', {'title': 'Favoritas', 'is_public': True},
+            format='json',
+        )
+        self.assertEqual(resp.status_code, 201, resp.content)
+        playlist_id = resp.json()['id']
+
+        resp = self.client.post(
+            f'/api/tracks/playlists/{playlist_id}/tracks/',
+            {'track_id': self.track.pk}, format='json',
+        )
+        self.assertEqual(resp.status_code, 201, resp.content)
+        resp = self.client.post(
+            f'/api/tracks/playlists/{playlist_id}/tracks/',
+            {'track_id': self.track.pk}, format='json',
+        )
+        self.assertEqual(resp.status_code, 400, resp.content)
+
+        detail = self.client.get(f'/api/tracks/playlists/{playlist_id}/')
+        self.assertEqual([t['title'] for t in detail.json()['tracks']], ['Espejo'])
+
+        resp = self.client.delete(
+            f'/api/tracks/playlists/{playlist_id}/tracks/{self.track.pk}/'
+        )
+        self.assertEqual(resp.status_code, 204)
+        detail = self.client.get(f'/api/tracks/playlists/{playlist_id}/')
+        self.assertEqual(detail.json()['tracks'], [])
+
+    def test_cannot_add_to_other_users_playlist(self):
+        self.client.post(
+            '/api/tracks/playlists/', {'title': 'Mía'}, format='json'
+        )
+        mine = self.user.playlists.get(title='Mía')
+        other = User.objects.create_user(username='otro', password='otro12345')
+        self.client.force_authenticate(other)
+        resp = self.client.post(
+            f'/api/tracks/playlists/{mine.pk}/tracks/',
+            {'track_id': self.track.pk}, format='json',
         )
         self.assertEqual(resp.status_code, 404)

@@ -1,3 +1,4 @@
+from django.db import models
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
@@ -11,11 +12,24 @@ class ArtistListView(generics.ListAPIView):
     authentication_classes = []
 
     def get_queryset(self):
-        return (
+        qs = (
             Artist.objects.filter(tracks__is_public=True)
             .distinct()
-            .order_by('name')
+            .order_by('-total_plays_sort', 'name')
+            .annotate(
+                total_plays_sort=models.Sum(
+                    'tracks__play_count', filter=models.Q(tracks__is_public=True)
+                )
+            )
         )
+        q = (self.request.query_params.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                models.Q(name__icontains=q)
+                | models.Q(slug__icontains=q)
+                | models.Q(user__username__icontains=q)
+            )
+        return qs
 
 
 class ArtistDetailView(generics.RetrieveAPIView):
