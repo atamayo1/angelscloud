@@ -145,8 +145,11 @@ REDIS_URL = env('REDIS_URL', default='redis://localhost:6379/0')
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 if REDIS_URL.startswith('rediss://'):
-    # Heroku Redis entrega URLs rediss:// (TLS): Celery/kombu exige cert_reqs.
-    _redis_ssl = {'ssl_cert_reqs': ssl.CERT_REQUIRED}
+    # Heroku Redis entrega URLs rediss:// (TLS) con certificado de una CA
+    # privada, no verificable contra el trust store del sistema: kombu exige
+    # declarar ssl_cert_reqs y CERT_NONE es lo soportado para este servicio
+    # (la conexión viaja por la red privada de Heroku).
+    _redis_ssl = {'ssl_cert_reqs': ssl.CERT_NONE}
     CELERY_BROKER_USE_SSL = _redis_ssl
     CELERY_REDIS_BACKEND_USE_SSL = _redis_ssl
 CELERY_TASK_SERIALIZER = 'json'
