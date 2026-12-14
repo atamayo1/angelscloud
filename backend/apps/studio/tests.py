@@ -20,6 +20,7 @@ def make_audio(name='demo.wav'):
 class FakeWallets:
     def __init__(self):
         self.spent = []
+        self.added = []
 
     def get_or_create(self, user):
         raise NotImplementedError
@@ -29,7 +30,8 @@ class FakeWallets:
         return None
 
     def add(self, user, amount):
-        raise NotImplementedError
+        self.added.append(amount)
+        return None
 
 
 class FakeQueue:
@@ -48,6 +50,11 @@ class FakeAudio:
     def process(self, *, kind, audio_url, job_id):
         self.calls.append((kind, audio_url, job_id))
         return self.result
+
+
+class FailingAudio:
+    def process(self, *, kind, audio_url, job_id):
+        raise RuntimeError('kind no soportado: cover')
 
 
 class StudioUseCaseTests(APITestCase):
@@ -83,6 +90,24 @@ class StudioUseCaseTests(APITestCase):
         self.assertEqual(job.status, StudioJob.Status.DONE)
         self.assertEqual(job.outputs, {'result': 'ok'})
         self.assertEqual(audio.calls[0][0], 'master')
+
+    def test_failed_job_refunds_credits_once(self):
+        track = Track.objects.create(user=self.user, title='t')
+        job = StudioJob.objects.create(
+            user=self.user, track=track, kind='stems', credits_cost=3
+        )
+        wallets = FakeWallets()
+
+        run_job(job.pk, audio_service=FailingAudio(), wallets=wallets)
+
+        job.refresh_from_db()
+        self.assertEqual(job.status, StudioJob.Status.FAILED)
+        self.assertIn('kind no soportado', job.error)
+        self.assertEqual(wallets.added, [3])
+
+        # Una re-ejecución de la tarea no debe reembolsar dos veces.
+        run_job(job.pk, audio_service=FailingAudio(), wallets=wallets)
+        self.assertEqual(wallets.added, [3])
 
     def test_metadata_job_persists_track_fields(self):
         track = Track.objects.create(user=self.user, title='t')
@@ -137,6 +162,18 @@ class StudioApiTests(APITestCase):
             format='multipart',
         )
         self.assertEqual(resp.status_code, 400, resp.content)
+
+    def test_cover_kind_rejected_until_implemented(self):
+        # 'cover' aún no existe en el Audio Service: debe rechazarse con
+        # 400 y sin tocar el saldo (nunca cobrar por algo que fallará).
+        resp = self.client.post(
+            '/api/studio/jobs/',
+            {'kind': 'cover', 'audio': make_audio()},
+            format='multipart',
+        )
+        self.assertEqual(resp.status_code, 400, resp.content)
+        balance = DjangoWalletRepository().get_or_create(self.user)
+        self.assertEqual(balance.credits, 5)
 
     def test_insufficient_credits_returns_402_and_rolls_back(self):
         broke = User.objects.create_user(username='broke', password='broke12345')

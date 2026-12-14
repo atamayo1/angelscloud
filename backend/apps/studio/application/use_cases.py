@@ -81,11 +81,17 @@ def _apply_track_metadata(track, outputs: dict[str, str]) -> None:
     track.save(update_fields=changed)
 
 
-def run_job(job_id: int, *, audio_service: AudioService) -> None:
+def run_job(
+    job_id: int,
+    *,
+    audio_service: AudioService,
+    wallets: WalletRepository | None = None,
+) -> None:
     job = StudioJob.objects.filter(pk=job_id).first()
     if job is None:
         return
 
+    already_failed = job.status == StudioJob.Status.FAILED
     job.status = StudioJob.Status.RUNNING
     job.save(update_fields=['status', 'updated_at'])
 
@@ -103,5 +109,12 @@ def run_job(job_id: int, *, audio_service: AudioService) -> None:
     except Exception as exc:  # noqa: BLE001
         job.status = StudioJob.Status.FAILED
         job.error = str(exc)
+        # Si el job falla, los créditos cobrados se devuelven al artista.
+        # El guard evita un doble reembolso si la tarea se re-ejecuta.
+        if wallets is not None and job.credits_cost and not already_failed:
+            try:
+                wallets.add(job.user, job.credits_cost)
+            except Exception as refund_exc:  # noqa: BLE001
+                job.error = f'{exc} | refund failed: {refund_exc}'
     finally:
         job.save(update_fields=['status', 'outputs', 'error', 'updated_at'])

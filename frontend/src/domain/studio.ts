@@ -1,4 +1,4 @@
-export type StudioKind = 'master' | 'stems' | 'metadata' | 'cover'
+export type StudioKind = 'master' | 'stems' | 'metadata'
 export type StudioStatus = 'queued' | 'running' | 'done' | 'failed'
 
 export interface StudioJob {

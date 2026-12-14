@@ -14,13 +14,14 @@ class MissingAudio(StudioError):
     """No audio was provided for the job."""
 
 
-KINDS = ('master', 'stems', 'metadata', 'cover')
+# 'cover' (carátula generativa) no está implementado en el Audio Service
+# (Modal) todavía: no se ofrece ni se cobra hasta implementarlo.
+KINDS = ('master', 'stems', 'metadata')
 
 CREDIT_COST = {
     'master': 1,
     'stems': 3,
     'metadata': 1,
-    'cover': 2,
 }
 
 
