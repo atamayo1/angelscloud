@@ -1,4 +1,5 @@
 """Base settings shared by all environments."""
+import ssl
 from pathlib import Path
 
 import dj_database_url
@@ -143,6 +144,11 @@ SPECTACULAR_SETTINGS = {
 REDIS_URL = env('REDIS_URL', default='redis://localhost:6379/0')
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
+if REDIS_URL.startswith('rediss://'):
+    # Heroku Redis entrega URLs rediss:// (TLS): Celery/kombu exige cert_reqs.
+    _redis_ssl = {'ssl_cert_reqs': ssl.CERT_REQUIRED}
+    CELERY_BROKER_USE_SSL = _redis_ssl
+    CELERY_REDIS_BACKEND_USE_SSL = _redis_ssl
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TIMEZONE = TIME_ZONE
