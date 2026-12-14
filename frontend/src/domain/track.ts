@@ -7,5 +7,7 @@ export interface Track {
   musical_key: string
   lufs: number | null
   status: string
+  is_public: boolean
+  artist_slug: string | null
   created_at: string
 }

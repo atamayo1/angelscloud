@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type {
+  ArtistRepository,
   AuthRepository,
   BillingRepository,
   StudioRepository,
@@ -10,6 +11,7 @@ import type {
 
 export interface Services {
   auth: AuthRepository
+  artist: ArtistRepository
   studio: StudioRepository
   tracks: TrackRepository
   system: SystemRepository

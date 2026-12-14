@@ -75,6 +75,9 @@ docker compose up -d          # Postgres :5432 + Redis :6379
 - `GET /api/auth/me/` — usuario actual + créditos
 - `GET /api/studio/jobs/` · `POST /api/studio/jobs/` · `GET /api/studio/jobs/{id}/` — Estudio IA
 - `GET /api/tracks/` — biblioteca
+- `PATCH /api/tracks/{id}/` — publicar/ocultar track (`is_public`)
+- `GET /api/artists/{slug}/` — página pública del artista (sin auth)
+- `GET /api/artists/me/` — perfil de artista del usuario
 - `GET /api/billing/wallet/` · `GET /api/billing/packs/` — saldo y packs
 - `POST /api/billing/checkout/` — iniciar pago (Mercado Pago)
 - `POST /api/billing/payments/{id}/confirm/` — confirmar pago sandbox (dev)

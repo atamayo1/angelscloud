@@ -30,6 +30,7 @@ class Track(models.Model):
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.UPLOADED
     )
+    is_public = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

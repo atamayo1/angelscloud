@@ -79,7 +79,7 @@ Sin `AUDIO_SERVICE_URL` configurado, el task corre un stub local (usable en dev)
 | 1 | Auth + upload + biblioteca ✅ |
 | 2 | Estudio: mastering (antes/después) ✅ |
 | 3 | Stems + metadata + créditos (Mercado Pago) ✅ |
-| 4 | Publicación mínima / página de artista |
+| 4 | Publicación mínima / página de artista ✅ |
 
 ## Riesgos y mitigaciones
 

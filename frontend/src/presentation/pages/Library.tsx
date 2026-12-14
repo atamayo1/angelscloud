@@ -1,9 +1,10 @@
 import { Music2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useTracks } from '@/application/hooks/library'
+import { useSetPublished, useTracks } from '@/application/hooks/library'
 
 export function LibraryPage() {
   const tracks = useTracks()
+  const setPublished = useSetPublished()
 
   return (
     <div className="space-y-6">
@@ -50,12 +51,42 @@ export function LibraryPage() {
                     {meta.length > 0 && ` · ${meta.join(' · ')}`}
                   </p>
                 </div>
-                <audio
-                  controls
-                  src={t.audio}
-                  className="h-9 w-full max-w-xs"
-                  preload="none"
-                />
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPublished.mutate({
+                        id: t.id,
+                        isPublic: !t.is_public,
+                      })
+                    }
+                    disabled={
+                      setPublished.isPending &&
+                      setPublished.variables?.id === t.id
+                    }
+                    className={
+                      t.is_public
+                        ? 'rounded-lg border border-emerald-500/40 px-2.5 py-1 text-xs text-emerald-300 hover:border-emerald-400'
+                        : 'rounded-lg border border-ink-600 px-2.5 py-1 text-xs text-gray-300 hover:border-angels-500'
+                    }
+                  >
+                    {t.is_public ? 'Ocultar' : 'Publicar'}
+                  </button>
+                  {t.is_public && t.artist_slug && (
+                    <Link
+                      to={`/artist/${t.artist_slug}`}
+                      className="text-xs text-angels-300 hover:underline"
+                    >
+                      Ver página
+                    </Link>
+                  )}
+                  <audio
+                    controls
+                    src={t.audio}
+                    className="h-9 w-full max-w-xs"
+                    preload="none"
+                  />
+                </div>
               </div>
             </li>
           )

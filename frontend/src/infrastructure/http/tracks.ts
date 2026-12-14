@@ -16,5 +16,16 @@ export function createTrackApi(http: HttpClient): TrackRepository {
         throw toAppError(error, 'No se pudo cargar tu biblioteca.')
       }
     },
+
+    async setPublished(id: number, isPublic: boolean) {
+      try {
+        const { data } = await http.patch<Track>(`/api/tracks/${id}/`, {
+          is_public: isPublic,
+        })
+        return data
+      } catch (error) {
+        throw toAppError(error, 'No se pudo actualizar la publicación.')
+      }
+    },
   }
 }

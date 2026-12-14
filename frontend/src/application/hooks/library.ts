@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useServices } from '../services-context'
 
 export function useTracks() {
@@ -6,5 +6,18 @@ export function useTracks() {
   return useQuery({
     queryKey: ['tracks'],
     queryFn: () => tracks.list(),
+  })
+}
+
+export function useSetPublished() {
+  const { tracks } = useServices()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, isPublic }: { id: number; isPublic: boolean }) =>
+      tracks.setPublished(id, isPublic),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['tracks'] })
+    },
   })
 }

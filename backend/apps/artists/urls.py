@@ -1,8 +1,9 @@
 from django.urls import path
 
-from .views import ArtistDetailView, ArtistListCreateView
+from .views import ArtistDetailView, ArtistListView, ArtistMeView
 
 urlpatterns = [
-    path('', ArtistListCreateView.as_view(), name='artist-list'),
+    path('', ArtistListView.as_view(), name='artist-list'),
+    path('me/', ArtistMeView.as_view(), name='artist-me'),
     path('<slug:slug>/', ArtistDetailView.as_view(), name='artist-detail'),
 ]

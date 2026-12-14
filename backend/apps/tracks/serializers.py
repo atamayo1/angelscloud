@@ -4,6 +4,8 @@ from .models import Track
 
 
 class TrackSerializer(serializers.ModelSerializer):
+    artist_slug = serializers.SerializerMethodField()
+
     class Meta:
         model = Track
         fields = (
@@ -15,6 +17,8 @@ class TrackSerializer(serializers.ModelSerializer):
             'musical_key',
             'lufs',
             'status',
+            'is_public',
+            'artist_slug',
             'created_at',
         )
         read_only_fields = (
@@ -23,5 +27,9 @@ class TrackSerializer(serializers.ModelSerializer):
             'musical_key',
             'lufs',
             'status',
+            'artist_slug',
             'created_at',
         )
+
+    def get_artist_slug(self, obj):
+        return obj.artist.slug if obj.artist_id else None

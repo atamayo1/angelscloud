@@ -4,6 +4,7 @@ import type {
   RegisterData,
   TokenPair,
 } from '@/domain/auth'
+import type { ArtistProfile, PublicArtist } from '@/domain/artist'
 import type { CheckoutSession, CreditPack } from '@/domain/billing'
 import type { StudioJob, StudioKind } from '@/domain/studio'
 import type { HealthInfo } from '@/domain/system'
@@ -30,6 +31,13 @@ export interface StudioRepository {
 
 export interface TrackRepository {
   list(): Promise<Track[]>
+  setPublished(id: number, isPublic: boolean): Promise<Track>
+}
+
+export interface ArtistRepository {
+  me(): Promise<ArtistProfile>
+  updateMe(data: { name?: string; bio?: string }): Promise<ArtistProfile>
+  getPublic(slug: string): Promise<PublicArtist>
 }
 
 export interface SystemRepository {
