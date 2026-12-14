@@ -1,6 +1,5 @@
 import { ArrowRight, Sparkles, Upload, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useHealth } from '@/application/hooks/system'
 import { Button } from '@/presentation/components/ui/button'
 
 const features = [
@@ -22,13 +21,11 @@ const features = [
 ]
 
 export function HomePage() {
-  const health = useHealth()
-
   return (
     <div className="space-y-16">
       <section className="relative overflow-hidden rounded-3xl border border-ink-700 bg-gradient-to-br from-ink-800 via-ink-900 to-angels-700/30 p-10 sm:p-16">
         <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-angels-500/40 bg-angels-500/10 px-3 py-1 text-xs text-angels-300">
-          <Sparkles className="size-3.5" /> MVP · Estudio con IA
+          <Sparkles className="size-3.5" /> Estudio con IA para artistas independientes
         </p>
         <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
           Tu estudio musical en la nube.
@@ -52,16 +49,6 @@ export function HomePage() {
           </Link>
         </div>
 
-        <p className="mt-6 text-xs text-gray-500">
-          API:{' '}
-          {health.isLoading && 'conectando…'}
-          {health.isError && 'sin conexión (inicia el backend)'}
-          {health.data && (
-            <span className="text-emerald-400">
-              {health.data.service} v{health.data.version} · {health.data.status}
-            </span>
-          )}
-        </p>
       </section>
 
       <section className="grid gap-5 sm:grid-cols-3">

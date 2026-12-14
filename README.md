@@ -1,5 +1,7 @@
 # 🎧 AngelsCloud — El Paraíso Musical
 
+[![CI](https://github.com/atamayo1/angelscloud/actions/workflows/ci.yml/badge.svg)](https://github.com/atamayo1/angelscloud/actions/workflows/ci.yml)
+
 MVP de un **estudio musical con IA**: sube tu canción y sal con **master**,
 **stems** y **metadata** listos. El paraíso donde el talento manda.
 
@@ -57,6 +59,9 @@ cd frontend
 npm install
 cp .env.example .env          # VITE_API_URL=http://localhost:8000
 npm run dev                   # http://localhost:5173
+npm test                      # Vitest (unit tests)
+npm run lint                  # oxlint
+npm run build                 # typecheck + build de producción
 ```
 
 ### 3. Servicios opcionales (Docker)

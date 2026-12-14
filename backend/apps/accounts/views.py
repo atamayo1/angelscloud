@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -6,7 +7,7 @@ from rest_framework.views import APIView
 from apps.billing.adapters.wallets import DjangoWalletRepository
 
 from .application.use_cases import register_user
-from .serializers import MeSerializer, RegisterSerializer
+from .serializers import MeSerializer, MeWithCreditsSerializer, RegisterSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -27,6 +28,7 @@ class RegisterView(generics.CreateAPIView):
 
 
 class MeView(APIView):
+    @extend_schema(responses=MeWithCreditsSerializer)
     def get(self, request):
         data = MeSerializer(request.user).data
         balance = DjangoWalletRepository().get_or_create(request.user)

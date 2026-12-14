@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.tracks.models import Track
@@ -24,6 +25,7 @@ class StudioJobSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    @extend_schema_field(serializers.CharField(allow_null=True))
     def get_source_audio(self, obj):
         audio = obj.track.audio if obj.track else None
         if not audio:

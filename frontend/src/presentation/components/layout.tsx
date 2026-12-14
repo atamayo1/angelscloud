@@ -101,7 +101,18 @@ export function Layout() {
       </main>
 
       <footer className="border-t border-ink-700/70 py-6 text-center text-xs text-gray-500">
-        AngelsCloud · El Paraíso Musical · {YEAR}
+        <div className="mb-2 flex items-center justify-center gap-4">
+          <NavLink to="/terminos" className="hover:text-gray-300">
+            Términos
+          </NavLink>
+          <NavLink to="/privacidad" className="hover:text-gray-300">
+            Privacidad
+          </NavLink>
+          <NavLink to="/dmca" className="hover:text-gray-300">
+            Derechos de autor
+          </NavLink>
+        </div>
+        AngelsCloud · El Paraíso Musical · El artista se queda con su talento · {YEAR}
       </footer>
     </div>
   )

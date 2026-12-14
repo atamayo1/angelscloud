@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import Track
@@ -31,5 +32,6 @@ class TrackSerializer(serializers.ModelSerializer):
             'created_at',
         )
 
+    @extend_schema_field(serializers.CharField(allow_null=True))
     def get_artist_slug(self, obj):
         return obj.artist.slug if obj.artist_id else None

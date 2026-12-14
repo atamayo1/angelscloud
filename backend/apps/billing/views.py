@@ -1,4 +1,6 @@
 from django.conf import settings
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -17,10 +19,18 @@ from .application.use_cases import (
     process_webhook,
 )
 from .models import CreditPack
-from .serializers import CreditPackSerializer
+from .serializers import (
+    CheckoutRequestSerializer,
+    CheckoutResponseSerializer,
+    CreditPackSerializer,
+    SandboxConfirmResponseSerializer,
+    WalletResponseSerializer,
+    WebhookResponseSerializer,
+)
 
 
 class WalletView(APIView):
+    @extend_schema(responses=WalletResponseSerializer)
     def get(self, request):
         balance = DjangoWalletRepository().get_or_create(request.user)
         return Response({'credits': balance.credits})
@@ -34,6 +44,10 @@ class CreditPackListView(generics.ListAPIView):
 
 
 class CheckoutView(APIView):
+    @extend_schema(
+        request=CheckoutRequestSerializer,
+        responses={201: CheckoutResponseSerializer},
+    )
     def post(self, request):
         try:
             result = create_checkout(
@@ -60,6 +74,10 @@ class WebhookView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={200: WebhookResponseSerializer},
+    )
     def post(self, request):
         try:
             result = process_webhook(
@@ -76,6 +94,9 @@ class WebhookView(APIView):
 class SandboxConfirmView(APIView):
     """Dev-only helper: simulate an approved Mercado Pago webhook."""
 
+    serializer_class = SandboxConfirmResponseSerializer
+
+    @extend_schema(responses={200: SandboxConfirmResponseSerializer})
     def post(self, request, payment_id: int):
         if not settings.MERCADOPAGO_SANDBOX:
             return Response(status=status.HTTP_404_NOT_FOUND)

@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.tracks.serializers import TrackSerializer
@@ -18,6 +19,7 @@ class PublicArtistSerializer(ArtistSerializer):
     class Meta(ArtistSerializer.Meta):
         fields = (*ArtistSerializer.Meta.fields, 'tracks')
 
+    @extend_schema_field(TrackSerializer(many=True))
     def get_tracks(self, obj):
         published = obj.tracks.filter(is_public=True).order_by('-created_at')
         return TrackSerializer(
