@@ -1,18 +1,25 @@
-from django.conf import settings
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import CreditPack, Payment, WebhookEvent
+from .adapters.payments.mercadopago import MercadoPagoGateway
+from .adapters.wallets import DjangoWalletRepository
+from .adapters.webhooks import DjangoWebhookRepository
+from .application.use_cases import (
+    InvalidPack,
+    InvalidWebhook,
+    create_checkout,
+    process_webhook,
+)
+from .models import CreditPack
 from .serializers import CreditPackSerializer
-from .services import get_wallet
 
 
 class WalletView(APIView):
     def get(self, request):
-        wallet = get_wallet(request.user)
-        return Response({'credits': wallet.credits, 'updated_at': wallet.updated_at})
+        balance = DjangoWalletRepository().get_or_create(request.user)
+        return Response({'credits': balance.credits})
 
 
 class CreditPackListView(generics.ListAPIView):
@@ -23,59 +30,37 @@ class CreditPackListView(generics.ListAPIView):
 
 
 class CheckoutView(APIView):
-    """Create a payment intent for a credit pack.
-
-    MVP stub: returns a placeholder init_point. Wire Mercado Pago Checkout Pro
-    here (create preference via mercadopago SDK) and store `external_ref`.
-    """
-
     def post(self, request):
-        code = request.data.get('pack_code')
-        pack = CreditPack.objects.filter(code=code, active=True).first()
-        if pack is None:
-            return Response(
-                {'detail': 'Pack inválido.'}, status=status.HTTP_400_BAD_REQUEST
+        try:
+            result = create_checkout(
+                user=request.user,
+                pack_code=request.data.get('pack_code'),
+                gateway=MercadoPagoGateway(),
             )
-
-        payment = Payment.objects.create(
-            user=request.user,
-            amount_cop=pack.price_cop,
-            credits=pack.credits,
-            status=Payment.Status.PENDING,
-        )
-        init_point = (
-            f'{settings.AUDIO_SERVICE_URL or "https://sandbox.mercadopago.com"}'
-            f'/checkout/{payment.pk}'
-        )
+        except InvalidPack as exc:
+            return Response(
+                {'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST
+            )
         return Response(
             {
-                'payment_id': payment.pk,
-                'init_point': init_point,
-                'provider': 'mercadopago',
-                'sandbox': True,
+                'payment_id': result.payment_id,
+                'init_point': result.init_point,
+                'provider': result.provider,
+                'sandbox': result.sandbox,
             },
             status=status.HTTP_201_CREATED,
         )
 
 
 class WebhookView(APIView):
-    """Mercado Pago webhook endpoint (idempotent)."""
-
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
-        external_id = str(
-            request.data.get('id')
-            or request.data.get('data', {}).get('id')
-            or ''
-        )
-        if not external_id:
+        try:
+            result = process_webhook(
+                request.data, webhooks=DjangoWebhookRepository()
+            )
+        except InvalidWebhook:
             return Response(status=status.HTTP_400_BAD_REQUEST)
-
-        _, created = WebhookEvent.objects.get_or_create(
-            provider='mercadopago',
-            external_id=external_id,
-            defaults={'payload': request.data},
-        )
-        return Response({'status': 'ok', 'duplicate': not created})
+        return Response({'status': 'ok', 'duplicate': result.duplicate})

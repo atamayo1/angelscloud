@@ -49,7 +49,9 @@ class StudioJob(models.Model):
 
     @classmethod
     def credit_cost_for(cls, kind: str) -> int:
-        return cls.CREDIT_COST.get(kind, 1)
+        from .domain import cost_for
+
+        return cost_for(kind)
 
     def __str__(self) -> str:
         return f'#{self.pk} {self.kind} ({self.status})'

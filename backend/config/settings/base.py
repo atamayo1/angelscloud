@@ -150,6 +150,12 @@ CELERY_TIMEZONE = TIME_ZONE
 # URL del Audio Service (Modal). Vacío = stub local.
 AUDIO_SERVICE_URL = env('AUDIO_SERVICE_URL', default='')
 
+# Pagos (Mercado Pago). Base del init_point de Checkout Pro.
+MERCADOPAGO_CHECKOUT_BASE = env(
+    'MERCADOPAGO_CHECKOUT_BASE',
+    default='https://sandbox.mercadopago.com/checkout',
+)
+
 # --- Cloudflare R2 / S3 (django-storages) -------------------------------
 R2_BUCKET = env('R2_BUCKET', default='')
 if R2_BUCKET:

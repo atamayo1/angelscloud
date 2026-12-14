@@ -1,0 +1,36 @@
+import type {
+  AuthUser,
+  LoginCredentials,
+  RegisterData,
+  TokenPair,
+} from '@/domain/auth'
+import type { StudioJob, StudioKind } from '@/domain/studio'
+import type { HealthInfo } from '@/domain/system'
+import type { Track } from '@/domain/track'
+
+export interface TokenStorage {
+  getAccess(): string | null
+  getRefresh(): string | null
+  set(access: string, refresh?: string): void
+  clear(): void
+}
+
+export interface AuthRepository {
+  login(credentials: LoginCredentials): Promise<TokenPair>
+  register(data: RegisterData): Promise<void>
+  me(): Promise<AuthUser>
+}
+
+export interface StudioRepository {
+  listJobs(): Promise<StudioJob[]>
+  getJob(id: number | string): Promise<StudioJob>
+  createJob(file: File, kind: StudioKind): Promise<StudioJob>
+}
+
+export interface TrackRepository {
+  list(): Promise<Track[]>
+}
+
+export interface SystemRepository {
+  health(): Promise<HealthInfo>
+}

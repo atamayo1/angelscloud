@@ -1,0 +1,72 @@
+"""Studio use cases — orchestration only, depend on ports."""
+from __future__ import annotations
+
+from django.db import transaction
+
+from apps.billing.application.ports import WalletRepository
+from apps.tracks.models import Track
+
+from ..domain import MissingAudio, cost_for
+from ..models import StudioJob
+from .ports import AudioService, JobQueue
+
+
+def create_studio_job(
+    *,
+    user,
+    kind: str,
+    wallets: WalletRepository,
+    queue: JobQueue,
+    audio=None,
+    track=None,
+) -> StudioJob:
+    cost = cost_for(kind)
+
+    with transaction.atomic():
+        resolved = track
+        if audio is not None:
+            resolved = Track.objects.create(
+                user=user,
+                title=getattr(audio, 'name', 'Sin título'),
+                audio=audio,
+            )
+        if resolved is None:
+            raise MissingAudio('Envía un archivo o un track existente.')
+        if resolved.user_id != user.pk:
+            raise MissingAudio('Track no encontrado.')
+
+        wallets.spend(user, cost)
+        job = StudioJob.objects.create(
+            user=user,
+            track=resolved,
+            kind=kind,
+            credits_cost=cost,
+        )
+
+    queue.enqueue(job.pk)
+    job.refresh_from_db()
+    return job
+
+
+def run_job(job_id: int, *, audio_service: AudioService) -> None:
+    job = StudioJob.objects.filter(pk=job_id).first()
+    if job is None:
+        return
+
+    job.status = StudioJob.Status.RUNNING
+    job.save(update_fields=['status', 'updated_at'])
+
+    try:
+        outputs = audio_service.process(
+            kind=job.kind,
+            audio_url=job.track.audio.url if job.track and job.track.audio else '',
+            job_id=job.pk,
+        )
+        job.outputs = outputs
+        job.status = StudioJob.Status.DONE
+        job.error = ''
+    except Exception as exc:  # noqa: BLE001
+        job.status = StudioJob.Status.FAILED
+        job.error = str(exc)
+    finally:
+        job.save(update_fields=['status', 'outputs', 'error', 'updated_at'])

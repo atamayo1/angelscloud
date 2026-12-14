@@ -21,12 +21,16 @@ MVP de un **estudio musical con IA**: sube tu canción y sal con **master**,
 
 ```
 AngelsCloud/
-├─ frontend/       # ReactTS SPA (Netlify)
-├─ backend/        # Django + DRF + Celery (Heroku)
+├─ frontend/       # ReactTS SPA (Netlify) — Clean Architecture
+├─ backend/        # Django + DRF + Celery (Heroku) — Hexagonal
 ├─ audio_service/  # Modal audio ML
-├─ docs/           # master plan + ADRs + deploy
+├─ docs/           # arquitectura + master plan + ADRs + deploy
 └─ docker-compose.yml
 ```
+
+**Arquitectura:** backend **Hexagonal (Ports & Adapters)** y frontend **Clean
+Architecture**. Las dependencias apuntan hacia el dominio en ambos lados. Ver
+[`docs/architecture.md`](docs/architecture.md).
 
 ## Desarrollo local
 
@@ -68,11 +72,14 @@ docker compose up -d          # Postgres :5432 + Redis :6379
 
 - `GET /api/health/` — salud
 - `POST /api/auth/register/` · `POST /api/auth/token/` — auth JWT
-- `POST /api/studio/jobs/` — crear job (multipart: `audio`, `kind`)
+- `GET /api/auth/me/` — usuario actual + créditos
+- `GET /api/studio/jobs/` · `POST /api/studio/jobs/` · `GET /api/studio/jobs/{id}/` — Estudio IA
+- `GET /api/tracks/` — biblioteca
 - `GET /api/billing/wallet/` · `POST /api/billing/checkout/` — créditos
 - `GET /api/docs/` — Swagger
 
 ## Deploy
 
-Ver [`docs/deploy.md`](docs/deploy.md) y el plan completo en
+Ver [`docs/deploy.md`](docs/deploy.md), la arquitectura en
+[`docs/architecture.md`](docs/architecture.md) y el plan completo en
 [`docs/master-plan.md`](docs/master-plan.md).

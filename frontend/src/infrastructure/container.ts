@@ -1,0 +1,17 @@
+import type { Services } from '@/application/services-context'
+import { createAuthApi } from './http/auth'
+import { createHttpClient } from './http/client'
+import { createStudioApi } from './http/studio'
+import { createSystemApi } from './http/system'
+import { createTrackApi } from './http/tracks'
+import { localTokenStorage } from './storage/tokens'
+
+const http = createHttpClient(localTokenStorage)
+
+export const services: Services = {
+  tokens: localTokenStorage,
+  auth: createAuthApi(http, localTokenStorage),
+  studio: createStudioApi(http),
+  tracks: createTrackApi(http),
+  system: createSystemApi(http),
+}
