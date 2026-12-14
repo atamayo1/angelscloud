@@ -26,7 +26,7 @@ export function Layout() {
       <header className="sticky top-0 z-20 border-b border-ink-700/70 bg-ink-900/80 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4">
           <NavLink to="/" className="flex items-center gap-2 font-semibold">
-            <span className="grid size-9 place-items-center rounded-xl bg-angels-600">
+            <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-cielo-500 to-loto-400">
               <Disc3 className="size-5 text-white" />
             </span>
             <span className="text-lg tracking-tight">AngelsCloud</span>

@@ -1,17 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-angels-50: #eef2ff;
-  --color-angels-100: #e0e7ff;
-  --color-angels-300: #a5b4fc;
-  --color-angels-400: #818cf8;
-  --color-angels-500: #6366f1;
-  --color-angels-600: #4f46e5;
-  --color-angels-700: #4338ca;
-  --color-ink-900: #0b0b12;
-  --color-ink-800: #12121c;
-  --color-ink-700: #1b1b28;
-  --color-ink-600: #262636;
+  /* Paleta AngelsCloud — degradado cielo (#5ab4f2) → loto lavanda (#b98ee0)
+     de la ilustración de marca, adaptada a UI oscura con contraste AA. */
+  --color-angels-50: #eef4ff;
+  --color-angels-100: #dce9fd;
+  --color-angels-300: #a9c2f2;
+  --color-angels-400: #88a7e5;
+  --color-angels-500: #6e8fe0;
+  --color-angels-600: #4a68d4;
+  --color-angels-700: #3e56b8;
+  --color-cielo-400: #78bff6;
+  --color-cielo-500: #5ab4f2;
+  --color-cielo-600: #3e9bd8;
+  --color-loto-300: #cdb2f2;
+  --color-loto-400: #b98ee0;
+  --color-loto-500: #a873dc;
+  --color-ink-900: #150f2e;
+  --color-ink-800: #1d1740;
+  --color-ink-700: #2a2158;
+  --color-ink-600: #382c73;
 }
 
 html,

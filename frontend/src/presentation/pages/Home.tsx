@@ -23,7 +23,7 @@ const features = [
 export function HomePage() {
   return (
     <div className="space-y-16">
-      <section className="relative overflow-hidden rounded-3xl border border-ink-700 bg-gradient-to-br from-ink-800 via-ink-900 to-angels-700/30 p-10 sm:p-16">
+      <section className="relative overflow-hidden rounded-3xl border border-ink-700 bg-gradient-to-br from-cielo-500/25 via-ink-900 to-loto-400/30 p-10 sm:p-16">
         <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-angels-500/40 bg-angels-500/10 px-3 py-1 text-xs text-angels-300">
           <Sparkles className="size-3.5" /> Estudio con IA para artistas independientes
         </p>
