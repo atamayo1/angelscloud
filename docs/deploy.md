@@ -112,10 +112,14 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
 
 ## 5. Checklist post-deploy
 
-> **Progreso 2026-12-14:** frontend en vivo en https://angelscloud.netlify.app
-> (con `VITE_API_URL` apuntando al futuro backend) · CI en verde · Modal en
-> deploy. Pendiente: verificación de pago en Heroku (paso 2) y R2 (paso 1);
-> al completarlos, re-desplegar backend y este checklist corre casi solo.
+> **Progreso 2026-12-14:** backend en vivo en
+> https://angelscloud-api-72f942218fea.herokuapp.com (web+worker Basic,
+> Postgres essential-0, Redis mini; `/api/health/` y `/api/docs/` en 200;
+> E2E registro→job→wallet verificado en prod) · frontend con paleta cielo-loto
+> en https://angelscloud.netlify.app (pendiente: apagar el SSO/login de
+> Netlify en el dashboard para hacerlo público) · Modal: imagen construida,
+> deploy pendiente de método de pago en Modal (GPU T4). Pendiente también:
+> R2 (paso 1) + secretos en Modal + `AUDIO_SERVICE_URL` en Heroku.
 
 - [ ] `GET https://angelscloud-api.herokuapp.com/api/health/` → ok
 - [ ] `GET .../api/docs/` carga Swagger
@@ -132,3 +136,8 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
   no en el dyno.
 - Mercado Pago: reemplazar el stub de `CheckoutView`/`WebhookView` por el SDK
   oficial y validar firma del webhook antes de producción.
+- **Redis `rediss://` (Heroku):** la URL viene con TLS y certificado de CA
+  privada. `config/settings/base.py` ya declara `ssl_cert_reqs=CERT_NONE`
+  para broker/backend de Celery (sin eso el worker se cae al arrancar).
+- **Dynos:** Heroku ya no ofrece Eco para apps nuevas; el mínimo actual es
+  Basic. Web+worker Basic + Postgres essential-0 + Redis mini ≈ $22/mes.
