@@ -105,7 +105,7 @@ STORAGES = {
     },
 }
 
-MEDIA_URL = 'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -149,6 +149,9 @@ CELERY_TIMEZONE = TIME_ZONE
 
 # URL del Audio Service (Modal). Vacío = stub local.
 AUDIO_SERVICE_URL = env('AUDIO_SERVICE_URL', default='')
+
+# URL pública del backend (para pasar URLs absolutas de audio al Audio Service).
+BACKEND_BASE_URL = env('BACKEND_BASE_URL', default='http://localhost:8000')
 
 # Pagos (Mercado Pago). Base del init_point de Checkout Pro.
 MERCADOPAGO_CHECKOUT_BASE = env(

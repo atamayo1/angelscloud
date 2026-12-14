@@ -38,7 +38,8 @@ class StudioJobListCreateView(generics.ListCreateAPIView):
                 status=status.HTTP_402_PAYMENT_REQUIRED,
             )
         return Response(
-            StudioJobSerializer(job).data, status=status.HTTP_201_CREATED
+            StudioJobSerializer(job, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
         )
 
 

@@ -100,7 +100,8 @@ class StudioApiTests(APITestCase):
         body = resp.json()
         self.assertEqual(body['status'], 'done')
         self.assertEqual(body['credits_cost'], 1)
-        self.assertTrue(body['outputs'])
+        self.assertTrue(body['outputs']['master'])
+        self.assertIn('/media/', body['source_audio'])
 
         balance = DjangoWalletRepository().get_or_create(self.user)
         self.assertEqual(balance.credits, 4)

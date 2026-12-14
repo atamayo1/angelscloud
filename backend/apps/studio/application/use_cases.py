@@ -1,6 +1,7 @@
 """Studio use cases — orchestration only, depend on ports."""
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import transaction
 
 from apps.billing.application.ports import WalletRepository
@@ -9,6 +10,15 @@ from apps.tracks.models import Track
 from ..domain import MissingAudio, cost_for
 from ..models import StudioJob
 from .ports import AudioService, JobQueue
+
+
+def _absolute_audio_url(track) -> str:
+    if not track or not track.audio:
+        return ''
+    url = track.audio.url
+    if url.startswith(('http://', 'https://')):
+        return url
+    return f"{settings.BACKEND_BASE_URL.rstrip('/')}{url}"
 
 
 def create_studio_job(
@@ -59,7 +69,7 @@ def run_job(job_id: int, *, audio_service: AudioService) -> None:
     try:
         outputs = audio_service.process(
             kind=job.kind,
-            audio_url=job.track.audio.url if job.track and job.track.audio else '',
+            audio_url=_absolute_audio_url(job.track),
             job_id=job.pk,
         )
         job.outputs = outputs

@@ -13,4 +13,6 @@ class StubAudioService:
                 'bass': audio_url,
                 'other': audio_url,
             }
+        if kind == 'master':
+            return {'master': audio_url, 'input_lufs': '-9.0'}
         return {'result': audio_url}

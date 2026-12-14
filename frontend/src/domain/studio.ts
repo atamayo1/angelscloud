@@ -4,6 +4,7 @@ export type StudioStatus = 'queued' | 'running' | 'done' | 'failed'
 export interface StudioJob {
   id: number
   track: number | null
+  source_audio: string | null
   kind: StudioKind
   status: StudioStatus
   credits_cost: number

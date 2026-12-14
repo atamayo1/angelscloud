@@ -6,11 +6,14 @@ from .models import StudioJob
 
 
 class StudioJobSerializer(serializers.ModelSerializer):
+    source_audio = serializers.SerializerMethodField()
+
     class Meta:
         model = StudioJob
         fields = (
             'id',
             'track',
+            'source_audio',
             'kind',
             'status',
             'credits_cost',
@@ -20,6 +23,13 @@ class StudioJobSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = fields
+
+    def get_source_audio(self, obj):
+        audio = obj.track.audio if obj.track else None
+        if not audio:
+            return None
+        request = self.context.get('request')
+        return request.build_absolute_uri(audio.url) if request else audio.url
 
 
 class StudioJobCreateSerializer(serializers.Serializer):
