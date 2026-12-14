@@ -29,6 +29,13 @@ Subidas posteriores: `git push origin main`.
 
 ## 2. Backend en Heroku
 
+> **Verificación de pago (obligatoria, sin atajos):** Heroku exige verificar la
+> cuenta con un método de pago en https://heroku.com/verify antes de crear la
+> primera app (`verification_required`). Es una política anti-abuso de Heroku a
+> nivel cuenta — no se puede ocultar ni saltar desde la app. Solo se cobra si
+> levantas dynos/add-ons (Eco ≈ $5/mes por dyno). Hecho esto, el resto de esta
+> guía corre en minutos.
+
 ```bash
 heroku login
 heroku create angelscloud-api
@@ -54,8 +61,8 @@ heroku config:set -a angelscloud-api \
 # Deploy del monorepo (backend/ como raíz de la app)
 git subtree push --prefix backend heroku main
 
-# Dynos: web + worker (Celery)
-heroku ps:scale web=1 worker=1 -a angelscloud-api
+# Dynos: web + worker (Celery) en Eco (~$5/mes c/u; duermen tras inactividad)
+heroku ps:scale web=1:eco worker=1:eco -a angelscloud-api
 
 # Seed de packs de créditos (una sola vez)
 heroku run -a angelscloud-api python manage.py loaddata apps/billing/fixtures/credit_packs.json
@@ -104,6 +111,11 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
 ---
 
 ## 5. Checklist post-deploy
+
+> **Progreso 2026-12-14:** frontend en vivo en https://angelscloud.netlify.app
+> (con `VITE_API_URL` apuntando al futuro backend) · CI en verde · Modal en
+> deploy. Pendiente: verificación de pago en Heroku (paso 2) y R2 (paso 1);
+> al completarlos, re-desplegar backend y este checklist corre casi solo.
 
 - [ ] `GET https://angelscloud-api.herokuapp.com/api/health/` → ok
 - [ ] `GET .../api/docs/` carga Swagger
