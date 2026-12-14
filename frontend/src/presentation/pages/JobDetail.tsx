@@ -60,13 +60,16 @@ export function JobDetailPage() {
         const status = STATUS_META[job.data.status]
         const StatusIcon = status.icon
         const outputs = Object.entries(job.data.outputs ?? {})
-        const files = outputs.filter(([, value]) => isUrl(value))
-        const metrics = outputs.filter(([, value]) => !isUrl(value))
         const masterUrl = job.data.outputs?.master
         const canCompare =
           job.data.kind === 'master' &&
           Boolean(masterUrl) &&
           Boolean(job.data.source_audio)
+        const files = outputs.filter(
+          ([name, value]) =>
+            isUrl(value) && !(canCompare && name === 'master'),
+        )
+        const metrics = outputs.filter(([, value]) => !isUrl(value))
 
         return (
           <>
@@ -108,17 +111,32 @@ export function JobDetailPage() {
                 <p className="text-sm font-medium">Archivos generados</p>
                 <ul className="mt-3 space-y-2">
                   {files.map(([name, url]) => (
-                    <li key={name}>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        download
-                        className="flex items-center justify-between rounded-lg border border-ink-700 px-3 py-2 text-sm text-angels-300 hover:border-angels-500"
-                      >
-                        <span className="capitalize">{name}</span>
-                        <span className="text-xs text-gray-500">Descargar</span>
-                      </a>
+                    <li
+                      key={name}
+                      className="rounded-lg border border-ink-700 px-3 py-2"
+                    >
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="capitalize text-angels-300">
+                          {name}
+                        </span>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          download
+                          className="text-xs text-gray-500 hover:text-angels-300"
+                        >
+                          Descargar
+                        </a>
+                      </div>
+                      {job.data.kind === 'stems' && (
+                        <audio
+                          controls
+                          src={url}
+                          preload="none"
+                          className="mt-2 w-full"
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -134,6 +152,15 @@ export function JobDetailPage() {
                   </div>
                 ))}
               </dl>
+            )}
+
+            {job.data.kind === 'metadata' && job.data.status === 'done' && (
+              <p className="text-sm text-emerald-300">
+                Metadatos aplicados a tu track.{' '}
+                <Link to="/library" className="underline">
+                  Ver biblioteca
+                </Link>
+              </p>
             )}
           </>
         )

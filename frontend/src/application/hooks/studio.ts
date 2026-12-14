@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { StudioKind } from '@/domain/studio'
 import { useAuth } from '../auth-context'
@@ -13,7 +14,8 @@ export function useStudioJobs() {
 
 export function useStudioJob(id: string | undefined) {
   const { studio } = useServices()
-  return useQuery({
+  const queryClient = useQueryClient()
+  const query = useQuery({
     queryKey: ['studio-job', id],
     queryFn: () => studio.getJob(id!),
     enabled: Boolean(id),
@@ -22,6 +24,15 @@ export function useStudioJob(id: string | undefined) {
       return status === 'queued' || status === 'running' ? 2000 : false
     },
   })
+
+  const status = query.data?.status
+  useEffect(() => {
+    if (status === 'done') {
+      void queryClient.invalidateQueries({ queryKey: ['tracks'] })
+    }
+  }, [status, queryClient])
+
+  return query
 }
 
 export function useCreateStudioJob() {

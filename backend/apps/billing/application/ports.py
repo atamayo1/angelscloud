@@ -42,3 +42,18 @@ class WebhookRepository(Protocol):
         self, *, provider: str, external_id: str, payload: dict
     ) -> bool:
         """Persist the event; return True if new, False if a duplicate."""
+
+
+@dataclass(frozen=True)
+class PaymentRecord:
+    id: int
+    user: object
+    credits: int
+    status: str
+
+
+class PaymentRepository(Protocol):
+    def get(self, payment_id: int | str) -> PaymentRecord | None: ...
+
+    def approve(self, payment_id: int) -> tuple[PaymentRecord, bool]:
+        """Mark approved; the boolean is True only on the pending→approved step."""

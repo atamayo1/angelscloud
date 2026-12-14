@@ -58,6 +58,29 @@ def create_studio_job(
     return job
 
 
+def _apply_track_metadata(track, outputs: dict[str, str]) -> None:
+    if track is None:
+        return
+
+    changed: list[str] = []
+    for field in ('bpm', 'lufs', 'duration'):
+        if field in outputs:
+            try:
+                setattr(track, field, float(str(outputs[field])))
+                changed.append(field)
+            except (TypeError, ValueError):
+                continue
+
+    key = outputs.get('musical_key')
+    if key:
+        track.musical_key = str(key)[:16]
+        changed.append('musical_key')
+
+    track.status = Track.Status.READY
+    changed.append('status')
+    track.save(update_fields=changed)
+
+
 def run_job(job_id: int, *, audio_service: AudioService) -> None:
     job = StudioJob.objects.filter(pk=job_id).first()
     if job is None:
@@ -75,6 +98,8 @@ def run_job(job_id: int, *, audio_service: AudioService) -> None:
         job.outputs = outputs
         job.status = StudioJob.Status.DONE
         job.error = ''
+        if job.kind == 'metadata':
+            _apply_track_metadata(job.track, outputs)
     except Exception as exc:  # noqa: BLE001
         job.status = StudioJob.Status.FAILED
         job.error = str(exc)

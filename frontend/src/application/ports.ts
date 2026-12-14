@@ -4,6 +4,7 @@ import type {
   RegisterData,
   TokenPair,
 } from '@/domain/auth'
+import type { CheckoutSession, CreditPack } from '@/domain/billing'
 import type { StudioJob, StudioKind } from '@/domain/studio'
 import type { HealthInfo } from '@/domain/system'
 import type { Track } from '@/domain/track'
@@ -33,4 +34,10 @@ export interface TrackRepository {
 
 export interface SystemRepository {
   health(): Promise<HealthInfo>
+}
+
+export interface BillingRepository {
+  listPacks(): Promise<CreditPack[]>
+  checkout(packCode: string): Promise<CheckoutSession>
+  confirmSandbox(paymentId: number): Promise<number>
 }

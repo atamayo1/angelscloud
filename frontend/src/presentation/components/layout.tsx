@@ -7,6 +7,7 @@ const nav = [
   { to: '/', label: 'Inicio', icon: Home, end: true },
   { to: '/studio', label: 'Estudio', icon: Cloud },
   { to: '/library', label: 'Biblioteca', icon: Library },
+  { to: '/credits', label: 'Créditos', icon: Coins },
 ]
 
 const YEAR = new Date().getFullYear()
@@ -54,7 +55,7 @@ export function Layout() {
             {status === 'auth' && user ? (
               <>
                 <NavLink
-                  to="/library"
+                  to="/credits"
                   className="flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-angels-300 hover:border-angels-500"
                   title="Tus créditos"
                 >

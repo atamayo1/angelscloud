@@ -158,6 +158,8 @@ MERCADOPAGO_CHECKOUT_BASE = env(
     'MERCADOPAGO_CHECKOUT_BASE',
     default='https://sandbox.mercadopago.com/checkout',
 )
+# En sandbox se habilita la confirmación local de pagos (sin webhook real).
+MERCADOPAGO_SANDBOX = env.bool('MERCADOPAGO_SANDBOX', default=True)
 
 # --- Cloudflare R2 / S3 (django-storages) -------------------------------
 R2_BUCKET = env('R2_BUCKET', default='')

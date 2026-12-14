@@ -46,7 +46,10 @@ heroku config:set -a angelscloud-api \
   CORS_ALLOWED_ORIGINS=https://<tu-sitio>.netlify.app \
   CSRF_TRUSTED_ORIGINS=https://<tu-sitio>.netlify.app \
   R2_BUCKET=angelscloud R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... \
-  R2_ENDPOINT_URL=https://<account_id>.r2.cloudflarestorage.com R2_REGION=auto
+  R2_ENDPOINT_URL=https://<account_id>.r2.cloudflarestorage.com R2_REGION=auto \
+  BACKEND_BASE_URL=https://angelscloud-api.herokuapp.com \
+  MERCADOPAGO_CHECKOUT_BASE=https://www.mercadopago.com/checkout \
+  MERCADOPAGO_SANDBOX=False
 
 # Deploy del monorepo (backend/ como raíz de la app)
 git subtree push --prefix backend heroku main

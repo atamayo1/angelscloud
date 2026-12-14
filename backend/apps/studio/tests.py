@@ -41,12 +41,13 @@ class FakeQueue:
 
 
 class FakeAudio:
-    def __init__(self):
+    def __init__(self, result=None):
+        self.result = result or {'result': 'ok'}
         self.calls = []
 
     def process(self, *, kind, audio_url, job_id):
         self.calls.append((kind, audio_url, job_id))
-        return {'result': 'ok'}
+        return self.result
 
 
 class StudioUseCaseTests(APITestCase):
@@ -82,6 +83,29 @@ class StudioUseCaseTests(APITestCase):
         self.assertEqual(job.status, StudioJob.Status.DONE)
         self.assertEqual(job.outputs, {'result': 'ok'})
         self.assertEqual(audio.calls[0][0], 'master')
+
+    def test_metadata_job_persists_track_fields(self):
+        track = Track.objects.create(user=self.user, title='t')
+        job = StudioJob.objects.create(
+            user=self.user, track=track, kind='metadata', credits_cost=1
+        )
+        audio = FakeAudio(
+            {
+                'bpm': '128.0',
+                'musical_key': 'F#',
+                'duration': '200.5',
+                'lufs': '-8.5',
+            }
+        )
+
+        run_job(job.pk, audio_service=audio)
+
+        track.refresh_from_db()
+        self.assertEqual(track.bpm, 128.0)
+        self.assertEqual(track.musical_key, 'F#')
+        self.assertEqual(track.duration, 200.5)
+        self.assertEqual(track.lufs, -8.5)
+        self.assertEqual(track.status, Track.Status.READY)
 
 
 class StudioApiTests(APITestCase):
@@ -132,3 +156,17 @@ class StudioApiTests(APITestCase):
         resp = self.client.get('/api/studio/jobs/')
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()['results'], [])
+
+    def test_metadata_job_updates_track_via_api(self):
+        resp = self.client.post(
+            '/api/studio/jobs/',
+            {'kind': 'metadata', 'audio': make_audio()},
+            format='multipart',
+        )
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertEqual(resp.json()['status'], 'done')
+
+        track = Track.objects.get(user=self.user)
+        self.assertEqual(track.bpm, 120.0)
+        self.assertEqual(track.musical_key, 'A')
+        self.assertEqual(track.status, Track.Status.READY)

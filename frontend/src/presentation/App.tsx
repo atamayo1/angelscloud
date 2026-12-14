@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Layout } from '@/presentation/components/layout'
 import { ProtectedRoute } from '@/presentation/components/protected-route'
 import { ArtistPage } from '@/presentation/pages/Artist'
+import { CreditsPage } from '@/presentation/pages/Credits'
 import { HomePage } from '@/presentation/pages/Home'
 import { JobDetailPage } from '@/presentation/pages/JobDetail'
 import { LibraryPage } from '@/presentation/pages/Library'
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="studio" element={<StudioPage />} />
           <Route path="studio/jobs/:id" element={<JobDetailPage />} />
           <Route path="library" element={<LibraryPage />} />
+          <Route path="credits" element={<CreditsPage />} />
         </Route>
         <Route path="artist/:slug" element={<ArtistPage />} />
         <Route path="*" element={<NotFoundPage />} />

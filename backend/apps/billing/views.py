@@ -1,14 +1,18 @@
+from django.conf import settings
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .adapters.payments.mercadopago import MercadoPagoGateway
+from .adapters.payments_repo import DjangoPaymentRepository
 from .adapters.wallets import DjangoWalletRepository
 from .adapters.webhooks import DjangoWebhookRepository
 from .application.use_cases import (
     InvalidPack,
+    InvalidPayment,
     InvalidWebhook,
+    confirm_sandbox_checkout,
     create_checkout,
     process_webhook,
 )
@@ -59,8 +63,33 @@ class WebhookView(APIView):
     def post(self, request):
         try:
             result = process_webhook(
-                request.data, webhooks=DjangoWebhookRepository()
+                request.data,
+                webhooks=DjangoWebhookRepository(),
+                payments=DjangoPaymentRepository(),
+                wallets=DjangoWalletRepository(),
             )
         except InvalidWebhook:
             return Response(status=status.HTTP_400_BAD_REQUEST)
         return Response({'status': 'ok', 'duplicate': result.duplicate})
+
+
+class SandboxConfirmView(APIView):
+    """Dev-only helper: simulate an approved Mercado Pago webhook."""
+
+    def post(self, request, payment_id: int):
+        if not settings.MERCADOPAGO_SANDBOX:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        try:
+            confirm_sandbox_checkout(
+                user=request.user,
+                payment_id=payment_id,
+                webhooks=DjangoWebhookRepository(),
+                payments=DjangoPaymentRepository(),
+                wallets=DjangoWalletRepository(),
+            )
+        except InvalidPayment as exc:
+            return Response(
+                {'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND
+            )
+        balance = DjangoWalletRepository().get_or_create(request.user)
+        return Response({'status': 'ok', 'credits': balance.credits})

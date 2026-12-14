@@ -1,5 +1,6 @@
 import type { Services } from '@/application/services-context'
 import { createAuthApi } from './http/auth'
+import { createBillingApi } from './http/billing'
 import { createHttpClient } from './http/client'
 import { createStudioApi } from './http/studio'
 import { createSystemApi } from './http/system'
@@ -14,4 +15,5 @@ export const services: Services = {
   studio: createStudioApi(http),
   tracks: createTrackApi(http),
   system: createSystemApi(http),
+  billing: createBillingApi(http),
 }

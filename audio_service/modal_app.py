@@ -167,7 +167,9 @@ def process(payload: dict) -> dict:
         return separate_stems.remote(audio_bytes, job_id)
     if kind == "metadata":
         return analyze_audio.remote(audio_bytes, job_id)
-    return master_audio.remote(audio_bytes, job_id)
+    if kind == "master":
+        return master_audio.remote(audio_bytes, job_id)
+    return {"error": f"kind no soportado: {kind}"}
 
 
 @app.local_entrypoint()

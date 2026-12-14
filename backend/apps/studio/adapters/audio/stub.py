@@ -15,4 +15,11 @@ class StubAudioService:
             }
         if kind == 'master':
             return {'master': audio_url, 'input_lufs': '-9.0'}
+        if kind == 'metadata':
+            return {
+                'bpm': '120.0',
+                'musical_key': 'A',
+                'duration': '180.0',
+                'lufs': '-9.0',
+            }
         return {'result': audio_url}

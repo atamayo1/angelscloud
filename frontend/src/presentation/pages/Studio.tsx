@@ -107,7 +107,10 @@ export function StudioPage() {
 
           {!canAfford && (
             <p className="mt-3 text-sm text-amber-400">
-              Necesitas {cost} crédito(s) y tienes {credits}.
+              Necesitas {cost} crédito(s) y tienes {credits}.{' '}
+              <Link to="/credits" className="underline hover:text-amber-300">
+                Comprar créditos
+              </Link>
             </p>
           )}
 

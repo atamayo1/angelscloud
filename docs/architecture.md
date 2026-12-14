@@ -64,6 +64,7 @@ objetos que cumplen el protocolo. Por eso se testean con fakes (ver
 | billing | `WalletRepository` | `DjangoWalletRepository` |
 | billing | `PaymentGateway` | `MercadoPagoGateway` |
 | billing | `WebhookRepository` | `DjangoWebhookRepository` |
+| billing | `PaymentRepository` | `DjangoPaymentRepository` |
 | studio | `AudioService` | `ModalAudioService`, `StubAudioService` |
 | studio | `JobQueue` | `CeleryJobQueue` |
 
