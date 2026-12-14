@@ -8,7 +8,12 @@ import type { ArtistProfile, PublicArtist } from '@/domain/artist'
 import type { CheckoutSession, CreditPack } from '@/domain/billing'
 import type { StudioJob, StudioKind } from '@/domain/studio'
 import type { HealthInfo } from '@/domain/system'
-import type { Track } from '@/domain/track'
+import type {
+  NewPlaylist,
+  Playlist,
+  PlaylistDetail,
+} from '@/domain/playlist'
+import type { Track, TrackQuery } from '@/domain/track'
 
 export interface TokenStorage {
   getAccess(): string | null
@@ -30,14 +35,28 @@ export interface StudioRepository {
 }
 
 export interface TrackRepository {
-  list(): Promise<Track[]>
+  list(query?: TrackQuery): Promise<Track[]>
+  get(id: number): Promise<Track>
   setPublished(id: number, isPublic: boolean): Promise<Track>
+  toggleLike(id: number): Promise<{ liked: boolean; likesCount: number }>
+  registerPlay(id: number): Promise<number>
+  liked(): Promise<Track[]>
+  recent(): Promise<Track[]>
+}
+
+export interface PlaylistRepository {
+  list(): Promise<Playlist[]>
+  create(data: NewPlaylist): Promise<Playlist>
+  get(id: number): Promise<PlaylistDetail>
+  addTrack(playlistId: number, trackId: number): Promise<PlaylistDetail>
+  removeTrack(playlistId: number, trackId: number): Promise<void>
 }
 
 export interface ArtistRepository {
   me(): Promise<ArtistProfile>
   updateMe(data: { name?: string; bio?: string }): Promise<ArtistProfile>
   getPublic(slug: string): Promise<PublicArtist>
+  listPublic(q?: string): Promise<ArtistProfile[]>
 }
 
 export interface SystemRepository {

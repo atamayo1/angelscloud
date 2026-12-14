@@ -4,11 +4,37 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1020" />
     <meta
       name="description"
-      content="AngelsCloud — El Paraíso Musical. Sube tu canción y sal con master, stems y metadata con IA."
+      content="AngelsCloud — Music in Heaven. Descubre música independiente, publica tu sonido y conviértelo en master, stems y metadata con IA."
     />
-    <title>AngelsCloud — El Paraíso Musical</title>
+    <title>AngelsCloud — Music in Heaven</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Tema antes del primer paint: sin flash (dark por defecto del sistema).
+      (function () {
+        try {
+          var p = localStorage.getItem('ac-theme-pref');
+          var d =
+            p === 'light' || p === 'dark'
+              ? p
+              : window.matchMedia &&
+                  window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          document.documentElement.dataset.theme = d;
+          document.documentElement.style.colorScheme = d;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

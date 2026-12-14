@@ -1,0 +1,66 @@
+# Roadmap — AngelsCloud
+
+> Estados honestos: ✅ validado · 🚧 parcial/en curso · ⏳ pendiente.
+> Última revisión: 2026-12-14.
+
+## Fase 1 — Fundación e identidad visual ✅
+
+- [x] Tokens oficiales "Digital Paradise" (`src/styles/tokens.css`) + Tailwind `@theme inline`
+- [x] Tema oscuro/claro/sistema persistente sin flash (ThemeProvider + script en `index.html`)
+- [x] Tipografías Space Grotesk (display) + Inter (body)
+- [x] Logo SVG original (nube + waveform en negativo) + favicon
+- [x] Shell responsive: sidebar desktop, topbar con búsqueda, nav móvil inferior
+- [x] Home, Descubrir, Buscar, Detalle de track, Artista, Biblioteca, Playlists, Estudio IA, Créditos, Legales
+
+## Fase 2 — Experiencia musical funcional ✅ (local) · 🚧 (producción)
+
+- [x] Player global persistente: play/pause, next/prev, seek, volumen, mute,
+      shuffle, repeat off/all/one, velocidad, cola editable, Media Session,
+      atajos de teclado, pantalla completa y mini/controles en móvil
+- [x] Waveform interactiva (picos del backend o decodificación real), click/drag/teclado
+- [x] Catálogo: tendencias, recientes, géneros, búsqueda (título/artista), recientes del usuario
+- [x] Likes, playlists (crear/detalle/añadir/quitar), historial y `play_count`
+- [x] Seed demo local (`seed_demo`: TonyAR, AUREONIK, Nova Reyes + audio generado)
+- [ ] **Producción:** R2 para servir audio real (hoy `/media/` no se sirve en prod),
+      seed demo en prod solo tras R2 (`--allow-production`)
+
+Validación 2026-12-14: 40 tests backend + 13 frontend, builds/lints limpios,
+reproducción real en Chrome (desktop, detalle con waveform, móvil 390px, modo claro).
+
+## Fase 3 — Backend y persistencia 🚧
+
+- [x] API Django desplegada (Heroku web+worker, Postgres, Redis, migraciones)
+- [x] Auth JWT + bono de créditos · catálogo/likes/playlists/historial persistidos
+- [x] Swagger/OpenAPI limpio (`check --deploy` con 0 issues) y portada en `/`
+- [ ] R2 + uploads firmados · Modal con pago (GPU T4) · `AUDIO_SERVICE_URL`
+- [ ] Mercado Pago real (SDK oficial + firma de webhook) — hoy sandbox
+- [ ] Verificación de email, recuperación de contraseña, OAuth Google
+- [ ] Quitar el candado SSO de Netlify (sitio público)
+
+## Fase 4 — Ecosistema artista 🚧
+
+- [x] Estudio IA: master A/B, stems, metadata (con stub hasta pagar Modal)
+- [ ] Pipeline FFmpeg (transcodificación, waveform auto, thumbnails)
+- [ ] «Cover» generativa (bloqueada en API hasta existir en Modal)
+- [ ] Creator Studio con analíticas reales (plays/likes ya se registran)
+- [ ] Lanzamientos programados, colaboraciones, splits
+
+## Fase 5 — Social y descubrimiento ⏳
+
+- [ ] Follow/unfollow, comentarios con timestamp, reposts
+- [ ] Notificaciones, mensajes, Cloud Reels, feed «Following», Cloud Boost etiquetado
+- [ ] Recomendaciones (Cloud Discovery) sobre historial real
+
+## Fase 6 — Avanzadas ⏳
+
+- [ ] Angel AI (solo sobre catálogo real, con tool-calls validados)
+- [ ] Cloud Rooms (escucha sincronizada), suscripciones/tips (Stripe/MP Connect)
+- [ ] Monetización de artista con accounting real (no prometer payouts sin esto)
+
+## Fase 7 — Listo para producción 🚧
+
+- [x] CI en GitHub Actions (backend + frontend) en verde
+- [x] Tests backend/frontend, lint, build, E2E en prod del backend
+- [ ] Monitoreo de errores (Sentry), backups, dominio propio + correos
+- [ ] SEO/OG prerender para páginas públicas de artista/track
+- [ ] Revisión legal de Términos/Privacidad/DMCA con abogado

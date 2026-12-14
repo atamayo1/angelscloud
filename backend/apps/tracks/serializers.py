@@ -80,6 +80,7 @@ class PlaylistSerializer(serializers.ModelSerializer):
         model = Playlist
         fields = (
             'id',
+            'user',
             'title',
             'description',
             'is_public',

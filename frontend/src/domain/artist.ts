@@ -5,6 +5,8 @@ export interface ArtistProfile {
   name: string
   slug: string
   bio: string
+  track_count: number
+  total_plays: number
   created_at: string
 }
 

@@ -1,25 +1,43 @@
+@import "./styles/tokens.css";
 @import "tailwindcss";
 
-@theme {
-  /* Paleta AngelsCloud — degradado cielo (#5ab4f2) → loto lavanda (#b98ee0)
-     de la ilustración de marca, adaptada a UI oscura con contraste AA. */
-  --color-angels-50: #eef4ff;
-  --color-angels-100: #dce9fd;
-  --color-angels-300: #a9c2f2;
-  --color-angels-400: #88a7e5;
-  --color-angels-500: #6e8fe0;
-  --color-angels-600: #4a68d4;
-  --color-angels-700: #3e56b8;
-  --color-cielo-400: #78bff6;
-  --color-cielo-500: #5ab4f2;
-  --color-cielo-600: #3e9bd8;
-  --color-loto-300: #cdb2f2;
-  --color-loto-400: #b98ee0;
-  --color-loto-500: #a873dc;
-  --color-ink-900: #150f2e;
-  --color-ink-800: #1d1740;
-  --color-ink-700: #2a2158;
-  --color-ink-600: #382c73;
+/* Tailwind lee los tokens semánticos: al cambiar [data-theme] toda la UI
+   ya construida con clases ink/angels/gray se adapta sin tocar componentes. */
+@theme inline {
+  --color-angels-50: var(--ac-cloud-white);
+  --color-angels-100: var(--ac-ice);
+  --color-angels-300: var(--ac-periwinkle);
+  --color-angels-400: var(--ac-cloud);
+  --color-angels-500: var(--ac-sky);
+  --color-angels-600: var(--ac-btn);
+  --color-angels-700: var(--ac-btn-dark);
+
+  --color-cielo-400: var(--ac-cloud);
+  --color-cielo-500: var(--ac-sky);
+  --color-cielo-600: var(--ac-btn);
+
+  --color-loto-300: var(--ac-loto-soft);
+  --color-loto-400: var(--ac-purple);
+  --color-loto-500: var(--ac-loto-deep);
+
+  --color-ink-900: var(--background);
+  --color-ink-800: var(--surface);
+  --color-ink-700: var(--border);
+  --color-ink-600: var(--surface-elevated);
+
+  --color-gray-200: var(--text-primary);
+  --color-gray-300: var(--text-secondary);
+  --color-gray-400: var(--text-secondary);
+  --color-gray-500: var(--text-secondary);
+  --color-gray-600: var(--text-secondary);
+
+  --color-emerald-300: var(--success);
+  --color-emerald-400: var(--success);
+  --color-emerald-500: var(--success);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 html,
@@ -30,13 +48,35 @@ body,
 
 body {
   margin: 0;
-  background-color: var(--color-ink-900);
-  color: #e5e7eb;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif;
+  background-color: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color var(--ac-transition-normal) ease,
+    color var(--ac-transition-normal) ease;
 }
 
 * {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ac-sky);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--ac-purple);
+  color: var(--ac-midnight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

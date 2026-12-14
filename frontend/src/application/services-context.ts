@@ -3,6 +3,7 @@ import type {
   ArtistRepository,
   AuthRepository,
   BillingRepository,
+  PlaylistRepository,
   StudioRepository,
   SystemRepository,
   TokenStorage,
@@ -14,6 +15,7 @@ export interface Services {
   artist: ArtistRepository
   studio: StudioRepository
   tracks: TrackRepository
+  playlists: PlaylistRepository
   system: SystemRepository
   billing: BillingRepository
   tokens: TokenStorage

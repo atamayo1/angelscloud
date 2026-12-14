@@ -5,6 +5,10 @@
 MVP de un **estudio musical con IA**: sube tu canción y sal con **master**,
 **stems** y **metadata** listos. El paraíso donde el talento manda.
 
+> **Music in Heaven.** Plataforma de streaming y descubrimiento para artistas
+> independientes: catálogo, reproductor global persistente, playlists, likes
+> e historial ya funcionan de punta a punta (ver `docs/ROADMAP.md`).
+
 > Repositorio: https://github.com/atamayo1/angelscloud
 
 ## Stack
@@ -46,6 +50,7 @@ pip install -r requirements/dev.txt
 cp .env.example .env          # ajusta si usas Postgres/Redis de docker
 python manage.py migrate
 python manage.py loaddata apps/billing/fixtures/credit_packs.json
+python manage.py seed_demo        # catálogo demo local (artistas + audio generado)
 python manage.py createsuperuser
 python manage.py runserver    # http://localhost:8000  (API + /api/docs/)
 ```

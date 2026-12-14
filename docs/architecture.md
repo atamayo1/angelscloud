@@ -1,161 +1,73 @@
-# Arquitectura del código
+# Arquitectura — AngelsCloud
 
-Este repo combina dos estilos de arquitectura ampliamente usados en la industria,
-elegidos para que el código sea fácil de leer y mantener:
-
-- **Backend → Arquitectura Hexagonal (Ports & Adapters).**
-- **Frontend → Clean Architecture.**
-
-Regla de oro en ambos: **las dependencias apuntan hacia adentro**. El dominio no
-conoce frameworks, HTTP, base de datos ni servicios externos; esas cosas viven en
-adaptadores que se inyectan en los casos de uso.
+## Vista general
 
 ```
-        (interfaces / driving)
-   HTTP views · Celery tasks · React pages
-                 │
-                 ▼
-        application (casos de uso + puertos)
-                 │
-                 ▼
-              domain (reglas puras)
-                 ▲
-                 │ implementan
-        adapters (ORM · axios · Modal · Mercado Pago · R2)
+ReactTS (Netlify) ──REST/JWT──► Django+DRF (Heroku web dyno)
+                                     │
+              ┌──────────────────────┼───────────────────────┐
+              ▼                      ▼                       ▼
+        Heroku Postgres        Heroku Redis              Cloudflare R2
+        (essential-0)          (mini, rediss://)         (pendiente credenciales)
+                                     (broker Celery)
+                                       ▼ encola
+                         Celery worker (Heroku worker dyno)
+                                       │ HTTP
+                                       ▼
+                         Modal Audio Service ── demucs / mastering / librosa
+                                       ▼ resultados a R2
+        Mercado Pago ──webhook──► Django (acredita créditos) [sandbox]
 ```
 
----
+## Decisiones clave
 
-## Backend — Hexagonal (Ports & Adapters)
+- **Django sobre NestJS (2026-12-13):** framework más común/mantenible para un
+  solo dev, Django Admin gratis, y un solo lenguaje (Python) para API + motor
+  de audio/IA. Reescribir a NestJS/Prisma se descartó: no hay razón técnica
+  que justifique tirar el backend desplegado y probado.
+- **ML pesado fuera de Heroku:** el slug de Heroku no tolera torch/demucs bien
+  y no hay GPU; Modal ejecuta el ML y Heroku solo orquesta vía Celery.
+- **Hexagonal / Clean:** backend (`domain → application ports/use_cases →
+  adapters`) y frontend (`domain → application → infrastructure →
+  presentation`). Las dependencias apuntan al dominio en ambos lados.
+- **Créditos, no suscripción (MVP):** packs de créditos con Mercado Pago;
+  planes (Free/Plus/Pro/Label) quedan como configuración futura.
+- **Player:** un único `HTMLAudioElement` singleton secuestrado por Zustand;
+  la barra vive fuera del router y suena entre navegaciones. Waveform desde
+  picos precomputados del backend (o decodificación real como fallback).
+- **Redis TLS:** Heroku entrega `rediss://` con CA privada;
+  `config/settings/base.py` declara `ssl_cert_reqs=CERT_NONE` para Celery.
 
-Cada bounded context (`accounts`, `billing`, `studio`, `tracks`, `artists`) usa la
-misma estructura:
+## Backend (apps)
 
-```
-apps/<contexto>/
-├─ domain.py                 # Reglas y errores puros (sin Django)
-├─ application/
-│  ├─ ports.py               # Protocols: lo que el caso de uso necesita (driven ports)
-│  └─ use_cases.py           # Orquestación: dominio + puertos
-├─ adapters/                 # Implementaciones concretas de los puertos
-│  ├─ wallets.py             #   WalletRepository -> Django ORM
-│  ├─ webhooks.py            #   WebhookRepository -> Django ORM
-│  ├─ payments/mercadopago.py#   PaymentGateway -> Mercado Pago
-│  ├─ audio/{modal,stub}.py  #   AudioService -> Modal / stub local
-│  └─ queue.py               #   JobQueue -> Celery
-├─ models.py                 # Entidades de persistencia (Django ORM)
-├─ serializers.py            # Driving adapter: validación HTTP (in)
-├─ views.py                  # Driving adapter: HTTP (composition root)
-├─ urls.py
-└─ tasks.py                  # Driving adapter: worker (in)
-```
+| App | Responsabilidad |
+|---|---|
+| `accounts` | Usuario custom, registro con bono de 5 créditos, JWT, `/me/` |
+| `artists` | Perfil público por slug, estadísticas (plays), búsqueda `?q=` |
+| `tracks` | Catálogo (público + propio), género, plays, waveform, likes, historial, playlists |
+| `studio` | `StudioJob` (master/stems/metadata) + reembolso si falla |
+| `billing` | Wallet, packs, checkout Mercado Pago (sandbox), webhook idempotente |
+| `common` | `/api/health/` y portada visual en `/` |
 
-### Flujo de dependencias
+## Frontend (capas)
 
-`views/tasks → application.use_cases → application.ports`, y `adapters` implementan
-`ports`. El caso de uso **no importa** Celery, Mercado Pago ni Modal: recibe
-objetos que cumplen el protocolo. Por eso se testean con fakes (ver
-`apps/studio/tests.py`, `apps/billing/tests.py`).
+- `domain/` — entidades y reglas puras (tracks, playlists, player helpers).
+- `application/` — puertos, hooks (TanStack Query) y store del reproductor.
+- `infrastructure/` — HTTP (axios), motor de audio, contenedor DI.
+- `presentation/` — páginas, componentes, shell (sidebar/móvil), tema
+  (`styles/tokens.css` + `@theme inline` de Tailwind + ThemeProvider).
+- Rutas con code-splitting (`React.lazy`); la home es el chunk inicial.
 
-### Puertos por contexto
+## Pipeline de audio
 
-| Contexto | Puerto | Adapter(s) |
-|----------|--------|-----------|
-| billing | `WalletRepository` | `DjangoWalletRepository` |
-| billing | `PaymentGateway` | `MercadoPagoGateway` |
-| billing | `WebhookRepository` | `DjangoWebhookRepository` |
-| billing | `PaymentRepository` | `DjangoPaymentRepository` |
-| studio | `AudioService` | `ModalAudioService`, `StubAudioService` |
-| studio | `JobQueue` | `CeleryJobQueue` |
+1. El front sube audio (`POST /api/studio/jobs/`) → descuenta crédito.
+2. Celery `run_studio_job` → `POST {AUDIO_SERVICE_URL}/process` (Modal).
+3. Modal: demucs (stems) / pedalboard+pyloudnorm (master) / librosa →
+   resultados a R2. Sin `AUDIO_SERVICE_URL`, stub local de desarrollo.
+4. Si el job falla, los créditos se devuelven automáticamente.
 
-### Composition root
+## Pendiente de diseño
 
-Las views y tasks (adaptadores de entrada) construyen los adaptadores de salida y
-los inyectan en el caso de uso:
-
-```python
-job = create_studio_job(
-    user=request.user,
-    wallets=DjangoWalletRepository(),
-    queue=CeleryJobQueue(),
-    **serializer.validated_data,
-)
-```
-
-### Ejemplo de flujo (crear job del Estudio)
-
-1. `views.py`: `StudioJobCreateSerializer` valida el payload (HTTP in).
-2. `use_cases.create_studio_job`: valida el tipo con `domain.cost_for`, crea Track,
-   gasta créditos vía `WalletRepository`, crea `StudioJob`, encola vía `JobQueue`.
-3. `adapters/queue.CeleryJobQueue`: `run_studio_job.delay(id)` (worker).
-4. `tasks.py`: `run_job(...)` con `AudioService` (Modal o stub) y persiste outputs.
-
-### Dónde poner qué
-
-- ¿Regla de negocio sin I/O? → `domain.py` / `use_cases.py`.
-- ¿Habla con algo externo (DB, HTTP, cola)? → `adapters/`.
-- ¿Entrada HTTP o de worker? → `views.py`, `serializers.py`, `tasks.py`.
-- ¿Modelo persistido? → `models.py`.
-
----
-
-## Frontend — Clean Architecture
-
-```
-src/
-├─ domain/                   # Entidades + reglas (TS puro, sin React/axios)
-│  ├─ auth.ts  studio.ts  track.ts  system.ts
-├─ application/              # Casos de uso, puertos, estado
-│  ├─ ports.ts               # Interfaces de repositorios + TokenStorage
-│  ├─ errors.ts              # AppError (el dominio de UI no conoce axios)
-│  ├─ services-context.ts    # Contexto + useServices()
-│  ├─ services.tsx           # <ServicesProvider>
-│  ├─ auth-context.ts        # Contexto + useAuth()
-│  ├─ auth.tsx               # <AuthProvider> (login/register/logout/sesión)
-│  └─ hooks/                 # useStudioJobs, useCreateStudioJob, useTracks, useHealth
-├─ infrastructure/           # Adaptadores (detalles)
-│  ├─ http/{client,auth,studio,tracks,system,errors,pagination}.ts
-│  ├─ storage/tokens.ts      # localStorage
-│  └─ container.ts           # Composition root: arma `services`
-└─ presentation/             # UI (no contiene lógica de negocio)
-   ├─ components/{layout,protected-route,ui/button}
-   ├─ pages/*
-   ├─ lib/utils.ts
-   └─ App.tsx
-```
-
-### Regla de dependencia
-
-`presentation → application → domain` y `infrastructure` implementa `application/ports`.
-Las páginas consumen **hooks** de `application`; nunca llaman a `axios` directamente.
-
-### Inyección de dependencias
-
-`infrastructure/container.ts` crea el cliente HTTP y los repositorios, y se inyecta
-por contexto en `main.tsx`:
-
-```tsx
-<ServicesProvider services={services}>
-  <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
-  </QueryClientProvider>
-</ServicesProvider>
-```
-
-### Errores
-
-Los adaptadores HTTP traducen errores técnicos (axios/servidor) a `AppError` con un
-mensaje legible. La UI solo muestra `errorMessage(error, fallback)`.
-
----
-
-## Testing
-
-- **Domain**: reglas puras (p. ej. `ensure_sufficient_credits`).
-- **Use cases**: con fakes de los puertos (`FakeWallets`, `FakeQueue`, `FakeAudio`).
-- **Adapters**: integración con Django ORM (repositorio de wallet, webhooks).
-- **HTTP**: endpoints de DRF (`/auth/register`, `/auth/me`, `/studio/jobs`, `/billing/checkout`).
+- Uploads directos firmados a R2 + transcodificación (Fase 4 del roadmap).
+- Búsqueda full-text/trigramas en Postgres (hoy `icontains`).
+- Audio streaming con rangos HTTP vía CDN de R2 (hoy URL directa del storage).

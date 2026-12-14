@@ -4,8 +4,8 @@ import { useServices } from '../services-context'
 export function useTracks() {
   const { tracks } = useServices()
   return useQuery({
-    queryKey: ['tracks'],
-    queryFn: () => tracks.list(),
+    queryKey: ['tracks', 'mine'],
+    queryFn: () => tracks.list({ scope: 'mine' }),
   })
 }
 

@@ -1,0 +1,103 @@
+/* AngelsCloud design tokens — fuente única de verdad (ver docs/ARCHITECTURE.md).
+   Paleta "Digital Paradise": cielo tropical → lavanda celestial. */
+
+:root {
+  --ac-sky: #61b4f4;
+  --ac-periwinkle: #95a9f3;
+  --ac-purple: #b08fe7;
+  --ac-cloud: #82bff6;
+  --ac-green: #7ad554;
+  --ac-gold: #ddb85e;
+
+  --ac-white: #ffffff;
+  --ac-cloud-white: #f8faff;
+  --ac-midnight: #0b1020;
+  --ac-deep: #141c32;
+  --ac-elevated: #1b2540;
+
+  /* Derivados de marca (estados hover/botón y tintes suaves) */
+  --ac-ice: #dce9fd;
+  --ac-btn: #3e8fd8;
+  --ac-btn-dark: #2f6fb4;
+  --ac-loto-soft: #c4a8ec;
+  --ac-loto-deep: #9a6fe0;
+
+  --ac-gradient-brand: linear-gradient(
+    135deg,
+    #61b4f4 0%,
+    #82bff6 30%,
+    #95a9f3 65%,
+    #b08fe7 100%
+  );
+  --ac-gradient-heaven: linear-gradient(
+    160deg,
+    #0b1020 0%,
+    #141c32 55%,
+    #273254 100%
+  );
+  --ac-gradient-sunrise: linear-gradient(
+    135deg,
+    #b08fe7 0%,
+    #95a9f3 45%,
+    #61b4f4 100%
+  );
+
+  --ac-radius-sm: 8px;
+  --ac-radius-md: 12px;
+  --ac-radius-lg: 18px;
+  --ac-radius-xl: 24px;
+  --ac-radius-full: 9999px;
+
+  --ac-space-1: 4px;
+  --ac-space-2: 8px;
+  --ac-space-3: 12px;
+  --ac-space-4: 16px;
+  --ac-space-5: 20px;
+  --ac-space-6: 24px;
+  --ac-space-8: 32px;
+  --ac-space-12: 48px;
+  --ac-space-16: 64px;
+
+  --ac-transition-fast: 150ms;
+  --ac-transition-normal: 250ms;
+  --ac-transition-slow: 400ms;
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --background: #0b1020;
+  --surface: #141c32;
+  --surface-elevated: #1b2540;
+  --border: #293653;
+
+  --text-primary: #ffffff;
+  --text-secondary: #a8b4ce;
+
+  --primary: #61b4f4;
+  --on-primary: #0b1020;
+  --secondary: #b08fe7;
+  --success: #7ad554;
+  --premium: #ddb85e;
+  --error: #ff7085;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --background: #f8faff;
+  --surface: #ffffff;
+  --surface-elevated: #eef3ff;
+  --border: #e1e7f2;
+
+  --text-primary: #101828;
+  --text-secondary: #475569;
+
+  --primary: #1767a6;
+  --on-primary: #ffffff;
+  --secondary: #7545af;
+  --success: #327b24;
+  --premium: #91650c;
+  --error: #b4233b;
+}

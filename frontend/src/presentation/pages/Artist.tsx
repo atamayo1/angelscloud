@@ -1,8 +1,12 @@
-import { Check, Copy, Music2, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Copy, Disc3, Music2, PlayCircle, UserRound } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { usePublicArtist } from '@/application/hooks/artist'
+import { formatPlays } from '@/domain/track'
+import { TrackRow } from '@/presentation/components/catalog/TrackRow'
+import { coverGradient, initials } from '@/presentation/lib/cover'
 import { useDocumentMeta } from '@/presentation/lib/meta'
+import { cn } from '@/presentation/lib/utils'
 
 export function ArtistPage() {
   const { slug } = useParams()
@@ -24,6 +28,13 @@ export function ArtistPage() {
     }
   }
 
+  const latest = useMemo(() => {
+    if (!artist.data) return []
+    return [...artist.data.tracks]
+      .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+      .slice(0, 5)
+  }, [artist.data])
+
   if (artist.isLoading) {
     return <p className="text-gray-500">Cargando artista…</p>
   }
@@ -37,81 +48,88 @@ export function ArtistPage() {
     )
   }
 
-  const { name, bio, tracks } = artist.data
+  const { name, bio, tracks, track_count, total_plays } = artist.data
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-4">
-        <span className="grid size-20 place-items-center rounded-full bg-angels-600/20 text-2xl font-semibold text-angels-300">
-          {name.charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
-          <p className="mt-1 max-w-xl text-gray-400">
-            {bio || 'Artista en AngelsCloud.'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={copyLink}
-          className="ml-auto inline-flex items-center gap-2 rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-gray-300 hover:border-angels-500"
-        >
-          {copied ? (
-            <Check className="size-4 text-emerald-300" />
-          ) : (
-            <Copy className="size-4" />
+      <section>
+        <div
+          className={cn(
+            'h-36 rounded-3xl bg-gradient-to-br sm:h-44',
+            coverGradient(name),
           )}
-          {copied ? 'Copiado' : 'Compartir'}
-        </button>
-      </div>
-
-      <div className="rounded-2xl border border-ink-700 bg-ink-800/50 p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium">Tracks publicados</h2>
-          <span className="text-xs text-gray-500">
-            {tracks.length} track{tracks.length === 1 ? '' : 's'}
+          aria-hidden="true"
+        />
+        <div className="flex flex-wrap items-end gap-4 px-2">
+          <span
+            className={cn(
+              '-mt-12 grid size-24 shrink-0 place-items-center rounded-full border-4 border-ink-900 bg-gradient-to-br font-display text-3xl font-bold text-white',
+              coverGradient(name),
+            )}
+          >
+            {initials(name)}
           </span>
-        </div>
-
-        {tracks.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-ink-600 p-10 text-center text-gray-500">
-            <Music2 className="mx-auto mb-3 size-8" />
-            Este artista todavía no ha publicado tracks.
+          <div className="min-w-0 flex-1 pt-2">
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              {name}
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-gray-400">
+              {bio || 'Artista en AngelsCloud.'}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-4 text-sm text-gray-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Disc3 className="size-4 text-cielo-400" />
+                {track_count} track{track_count === 1 ? '' : 's'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <PlayCircle className="size-4 text-loto-400" />
+                {formatPlays(total_plays)} reproducciones
+              </span>
+            </div>
           </div>
-        ) : (
-          <ul className="mt-4 space-y-3">
-            {tracks.map((track) => {
-              const meta = [
-                track.bpm ? `${Math.round(track.bpm)} BPM` : null,
-                track.musical_key || null,
-                track.lufs != null ? `${track.lufs.toFixed(1)} LUFS` : null,
-              ].filter(Boolean)
+          <button
+            type="button"
+            onClick={copyLink}
+            className="inline-flex items-center gap-2 rounded-full border border-ink-700 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-cielo-500"
+          >
+            {copied ? (
+              <Check className="size-4 text-emerald-400" />
+            ) : (
+              <Copy className="size-4" />
+            )}
+            {copied ? 'Copiado' : 'Compartir perfil'}
+          </button>
+        </div>
+      </section>
 
-              return (
-                <li
-                  key={track.id}
-                  className="rounded-xl border border-ink-700 px-4 py-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{track.title}</p>
-                      <p className="mt-0.5 text-xs text-gray-500">
-                        {meta.length > 0 ? meta.join(' · ') : 'Sin metadata'}
-                      </p>
-                    </div>
-                    <audio
-                      controls
-                      src={track.audio}
-                      className="h-9 w-full max-w-xs"
-                      preload="none"
-                    />
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+      {tracks.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-ink-600 p-12 text-center text-gray-500">
+          <Music2 className="mx-auto mb-3 size-8" />
+          Este artista todavía no ha publicado canciones.
+        </div>
+      ) : (
+        <>
+          <section>
+            <h2 className="mb-4 font-display text-xl font-semibold">Tracks populares</h2>
+            <div className="rounded-2xl border border-ink-700 bg-ink-800/40 p-2">
+              {tracks.map((track, i) => (
+                <TrackRow key={track.id} track={track} queue={tracks} rank={i} />
+              ))}
+            </div>
+          </section>
+
+          {latest.length > 0 && (
+            <section>
+              <h2 className="mb-4 font-display text-xl font-semibold">Últimos lanzamientos</h2>
+              <div className="rounded-2xl border border-ink-700 bg-ink-800/40 p-2">
+                {latest.map((track) => (
+                  <TrackRow key={track.id} track={track} queue={tracks} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   )
 }

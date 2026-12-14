@@ -5,6 +5,7 @@ import { createBillingApi } from './http/billing'
 import { createHttpClient } from './http/client'
 import { createStudioApi } from './http/studio'
 import { createSystemApi } from './http/system'
+import { createPlaylistApi } from './http/playlists'
 import { createTrackApi } from './http/tracks'
 import { localTokenStorage } from './storage/tokens'
 
@@ -16,6 +17,7 @@ export const services: Services = {
   artist: createArtistApi(http),
   studio: createStudioApi(http),
   tracks: createTrackApi(http),
+  playlists: createPlaylistApi(http),
   system: createSystemApi(http),
   billing: createBillingApi(http),
 }
