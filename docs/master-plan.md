@@ -75,7 +75,7 @@ Sin `AUDIO_SERVICE_URL` configurado, el task corre un stub local (usable en dev)
 
 | Fase | Entregable |
 |------|-----------|
-| 0 | Monorepo + scaffolds + deploy “hello world” ✅ |
+| 0 | Monorepo + scaffolds ✅ · deploy “hello world” pendiente (credenciales) |
 | 1 | Auth + upload + biblioteca ✅ |
 | 2 | Estudio: mastering (antes/después) ✅ |
 | 3 | Stems + metadata + créditos (Mercado Pago) ✅ |
