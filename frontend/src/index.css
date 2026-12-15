@@ -80,3 +80,28 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Reservar espacio para el distintivo solo si el alojamiento lo inserta. */
+@media (width >= 80rem) {
+  body:has(iframe#nl-badge-frame) .player-bar {
+    padding-right: 208px;
+  }
+}
+
+@media (width < 80rem) {
+  body:has(iframe#nl-badge-frame) {
+    --player-clearance: 64px;
+  }
+
+  .player-bar, .player-queue, .player-message, .mobile-navigation {
+    margin-bottom: var(--player-clearance, 0px);
+  }
+
+  .page-content {
+    padding-bottom: calc(12rem + var(--player-clearance, 0px));
+  }
+
+  .player-queue ul {
+    max-height: min(18rem, calc(100dvh - 20rem));
+  }
+}

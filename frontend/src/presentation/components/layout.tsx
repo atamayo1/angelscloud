@@ -223,7 +223,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 pt-6 pb-48 lg:pb-36">
+        <main className="page-content mx-auto w-full max-w-[1400px] px-4 pt-6 pb-48 lg:pb-36">
           <Suspense
             fallback={
               <div className="space-y-4" aria-label="Cargando página">
@@ -241,7 +241,7 @@ export function Layout() {
       {/* Navegación móvil */}
       <nav
         aria-label="Navegación móvil"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-700 bg-ink-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="mobile-navigation fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-700 bg-ink-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         {MOBILE_NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink

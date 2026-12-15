@@ -184,7 +184,7 @@ export function GlobalPlayer() {
       {error && (
         <div
           role="alert"
-          className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit max-w-[92vw] rounded-full border border-ink-700 bg-ink-800 px-4 py-2 text-center text-xs shadow-xl lg:bottom-24"
+          className="player-message fixed inset-x-0 bottom-40 z-50 mx-auto w-fit max-w-[92vw] rounded-full border border-ink-700 bg-ink-800 px-4 py-2 text-center text-xs shadow-xl lg:bottom-24"
           style={{ color: 'var(--error)' }}
         >
           {error}
@@ -193,7 +193,7 @@ export function GlobalPlayer() {
 
       {/* Panel de cola */}
       {queueOpen && (
-        <div className="fixed right-3 bottom-44 z-50 w-[min(92vw,360px)] rounded-2xl border border-ink-700 bg-ink-800 shadow-2xl sm:right-5 lg:bottom-28">
+        <div className="player-queue fixed right-3 bottom-44 z-50 w-[min(92vw,360px)] rounded-2xl border border-ink-700 bg-ink-800 shadow-2xl sm:right-5 lg:bottom-28">
           <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
             <h2 className="text-sm font-semibold">Cola ({queue.length})</h2>
             <div className="flex items-center gap-2">
@@ -250,7 +250,7 @@ export function GlobalPlayer() {
       )}
 
       {/* Barra persistente */}
-      <div className="fixed right-0 bottom-16 left-0 z-40 border-t border-ink-700 bg-ink-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:bottom-0 lg:left-60">
+      <div className="player-bar fixed right-0 bottom-16 left-0 z-40 border-t border-ink-700 bg-ink-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:bottom-0 lg:left-60">
         <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-3 py-2 sm:px-5">
           <div className="flex max-w-[40%] min-w-0 items-center gap-3 sm:w-64 sm:max-w-none">
             <button
