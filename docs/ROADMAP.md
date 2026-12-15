@@ -22,7 +22,10 @@
 - [x] Likes, playlists (crear/detalle/añadir/quitar), historial y `play_count`
 - [x] Seed demo local (`seed_demo`: TonyAR, AUREONIK, Nova Reyes + audio generado)
 - [x] Audio de producción servido por el bucket privado R2.
-- [ ] Decidir si se publica un catálogo de ejemplo.
+- [x] Descubrimiento con Audius en Inicio, Descubrir y Buscar. Tendencias semanales,
+      artistas emergentes, búsqueda, géneros y marcadores por usuario en este navegador.
+      Las publicaciones de AngelsCloud siguen siendo independientes. No sembrar datos demo.
+- [ ] Incorporar música de artistas que autoricen expresamente su publicación en AngelsCloud.
 
 Validación 2026-12-14: 40 tests backend + 13 frontend, builds/lints limpios,
 reproducción real en Chrome (desktop, detalle con waveform, móvil 390px, modo claro).

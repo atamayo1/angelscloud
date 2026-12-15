@@ -13,7 +13,7 @@ import type {
   Playlist,
   PlaylistDetail,
 } from '@/domain/playlist'
-import type { Track, TrackQuery } from '@/domain/track'
+import type { DiscoveryQuery, Track, TrackQuery } from '@/domain/track'
 
 export interface TokenStorage {
   getAccess(): string | null
@@ -35,6 +35,7 @@ export interface StudioRepository {
 }
 
 export interface TrackRepository {
+  explore(query: DiscoveryQuery, signal: AbortSignal): Promise<Track[]>
   list(query?: TrackQuery): Promise<Track[]>
   get(id: number): Promise<Track>
   setPublished(id: number, isPublic: boolean): Promise<Track>

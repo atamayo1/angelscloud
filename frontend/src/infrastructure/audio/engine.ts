@@ -49,12 +49,14 @@ export function loadTrack(url: string): void {
   }
 }
 
-export async function playAudio(): Promise<boolean> {
+export async function playAudio(): Promise<boolean | undefined> {
   if (!audioElement) return false
   try {
     await audioElement.play()
     return true
-  } catch {
+  } catch (error) {
+    // Pausar o cambiar de pista mientras carga cancela play() de forma normal.
+    if (error instanceof DOMException && error.name === 'AbortError') return undefined
     return false
   }
 }

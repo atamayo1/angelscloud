@@ -1,4 +1,13 @@
+export interface DiscoveryQuery {
+  feed?: 'weekly' | 'underground'
+  genre?: string
+  q?: string
+  ids?: string[]
+}
+
 export interface Track {
+  // Los IDs del catálogo externo ocupan el espacio negativo del reproductor.
+  audius?: { id: string; url: string; image?: string; artistUrl: string }
   id: number
   title: string
   /** URL directa y reproducible (absoluta o resuelta contra la API). */

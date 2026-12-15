@@ -147,6 +147,10 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
 - **Dynos:** Heroku ya no ofrece Eco para apps nuevas; el mínimo actual es
   Basic. Web+worker Basic + Postgres essential-0 + Redis mini ≈ $22/mes.
 
+## Música externa en el sitio
+
+El navegador consulta la [API pública de Audius](https://docs.audius.co/api/) sin credenciales de AngelsCloud. La reproducción usa el mismo motor que las pistas locales. No se importan archivos de Audius a R2 ni se envían al Estudio. Los marcadores externos se guardan por usuario y navegador. Conservar la redirección de rutas de React al publicar. Verificar Inicio, `/discover`, `/discover?genre=reggaeton`, búsqueda, reproducción y cambio de pista. Si Audius falla, comprobar por separado las pistas de AngelsCloud en `/api/tracks/`.
+
 ## Checkout Pro Colombia
 
 1. Crear o seleccionar la aplicación **AngelsCloud** en Mercado Pago Developers.

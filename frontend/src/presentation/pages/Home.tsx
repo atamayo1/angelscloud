@@ -1,4 +1,6 @@
-import { ArrowRight, Layers, Music2, Play, Tags, TrendingUp, Wand2 } from 'lucide-react'
+import { Shelf, Spotlight } from '@/presentation/components/catalog/Explore'
+import { useExplore } from '@/application/hooks/explore'
+import { ArrowRight, Layers, Play, Tags, TrendingUp, Wand2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/application/auth-context'
@@ -79,6 +81,8 @@ export function HomePage() {
   const recent = useRecentTracks(status === 'auth')
   const artists = useArtists()
 
+  const weekly = useExplore({})
+  const lead = weekly.data?.[0]
   const featured = trending.data?.[0]
   const isAuth = status === 'auth'
 
@@ -121,6 +125,10 @@ export function HomePage() {
             </div>
           </div>
         </section>
+      ) : lead && weekly.data ? (
+        <Spotlight track={lead} queue={weekly.data} />
+      ) : weekly.isLoading ? (
+        <div className="h-64 animate-pulse rounded-3xl bg-ink-800" aria-label="Cargando selección" />
       ) : (
         <section className="rounded-3xl border border-ink-700 bg-gradient-to-br from-cielo-500/25 via-ink-900 to-loto-400/30 p-6 sm:p-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-cielo-400 uppercase">
@@ -159,9 +167,9 @@ export function HomePage() {
         </Section>
       )}
 
-      {/* Trending */}
-      <Section
-        title="Tendencias"
+      {/* Catálogo de la comunidad */}
+      {(trending.isLoading || !!trending.data?.length) && <Section
+        title="Tendencias en AngelsCloud"
         action={
           <Link to="/discover?ordering=-play_count" className="inline-flex items-center gap-1 text-sm text-cielo-400 hover:underline">
             <TrendingUp className="size-4" /> Ver todo
@@ -176,13 +184,9 @@ export function HomePage() {
               <TrackCard key={t.id} track={t} queue={trending.data} />
             ))}
           </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-ink-600 p-10 text-center text-gray-500">
-            <Music2 className="mx-auto mb-3 size-8" />
-            Todavía no hay música publicada. Sé el primero en subir una canción.
-          </div>
-        )}
-      </Section>
+        ) : null}
+      </Section>}
+      <Shelf title="Tendencias de la semana" query={{}} skip={featured ? undefined : lead?.id} />
 
       {/* Géneros */}
       <Section title="Explorar por género">
@@ -198,6 +202,9 @@ export function HomePage() {
           ))}
         </div>
       </Section>
+
+      <Shelf title="Sonidos latinos" query={{ genre: 'urbano' }} />
+      <Shelf title="Artistas por descubrir" query={{ feed: 'underground' }} />
 
       {/* Nuevas */}
       {newest.data && newest.data.length > 0 && (

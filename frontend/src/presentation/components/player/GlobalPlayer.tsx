@@ -1,3 +1,4 @@
+import { Artwork, SaveSong } from '../catalog/Explore'
 import {
   ListMusic,
   Maximize2,
@@ -19,7 +20,7 @@ import { useAuth } from '@/application/auth-context'
 import { usePlayerStore } from '@/application/player-store'
 import { useServices } from '@/application/services-context'
 import { formatDuration } from '@/domain/track'
-import { coverGradient, initials } from '@/presentation/lib/cover'
+import { coverGradient } from '@/presentation/lib/cover'
 import { cn } from '@/presentation/lib/utils'
 import { AddToPlaylistButton, LikeButton } from '../catalog/actions'
 import { Waveform } from './Waveform'
@@ -143,7 +144,7 @@ export function GlobalPlayer() {
 
   // Registrar la reproducción una sola vez por cambio de canción (solo sesión).
   useEffect(() => {
-    if (!track || !isPlaying || status !== 'auth') return
+    if (!track || track.audius || !isPlaying || status !== 'auth') return
     if (lastRegisteredRef.current === track.id) return
     lastRegisteredRef.current = track.id
     tracks.registerPlay(track.id).catch(() => undefined)
@@ -261,7 +262,7 @@ export function GlobalPlayer() {
                 coverGradient(track.title),
               )}
             >
-              {initials(track.title)}
+              <Artwork track={track} eager />
               {isPlaying && (
                 <span className="absolute inset-x-0 bottom-0 flex h-3 items-end justify-center gap-0.5 pb-0.5">
                   {[0, 1, 2].map((i) => (
@@ -275,14 +276,18 @@ export function GlobalPlayer() {
               )}
             </button>
             <div className="min-w-0">
-              <Link
+              {track.audius ? (
+                <a href={track.audius.url} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium hover:underline">{track.title}</a>
+              ) : <Link
                 to={`/tracks/${track.id}`}
                 className="block truncate text-sm font-medium text-gray-200 hover:underline"
               >
                 {track.title}
-              </Link>
+              </Link>}
               <p className="truncate text-xs text-gray-500">
-                {track.artist_slug ? (
+                {track.audius ? (
+                  <a href={track.audius.artistUrl} target="_blank" rel="noreferrer" className="hover:underline">{track.artist_name} · Audius</a>
+                ) : track.artist_slug ? (
                   <Link to={`/artist/${track.artist_slug}`} className="hover:text-gray-300 hover:underline">
                     {track.artist_name ?? track.artist_slug}
                   </Link>
@@ -292,7 +297,7 @@ export function GlobalPlayer() {
               </p>
             </div>
             <div className="hidden sm:block">
-              <LikeButton track={track} showCount={false} />
+              {track.audius ? <SaveSong track={track} /> : <LikeButton track={track} showCount={false} />}
             </div>
           </div>
 
@@ -305,7 +310,7 @@ export function GlobalPlayer() {
               <div className="min-w-0 flex-1">
                 <Waveform
                   peaks={track.waveform_peaks}
-                  audioUrl={track.audio}
+                  key={track.id} audioUrl={track.audius ? '' : track.audio}
                   currentTime={currentTime}
                   duration={duration || track.duration || 0}
                   onSeek={seek}
@@ -389,18 +394,20 @@ export function GlobalPlayer() {
           <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-6 px-6 pb-16">
             <div
               className={cn(
-                'grid aspect-square w-full max-w-sm place-items-center rounded-3xl bg-gradient-to-br shadow-2xl',
+                'relative grid aspect-square w-full max-w-sm overflow-hidden place-items-center rounded-3xl bg-gradient-to-br shadow-2xl',
                 coverGradient(track.title),
               )}
             >
               <span className="font-display text-7xl font-bold text-white/90">
-                {initials(track.title)}
+                <Artwork track={track} eager />
               </span>
             </div>
             <div className="w-full text-center">
               <h2 className="font-display text-2xl font-bold">{track.title}</h2>
               <p className="mt-1 text-gray-400">
-                {track.artist_slug ? (
+                {track.audius ? (
+                  <a href={track.audius.artistUrl} target="_blank" rel="noreferrer" className="hover:underline">{track.artist_name} · Audius</a>
+                ) : track.artist_slug ? (
                   <Link
                     to={`/artist/${track.artist_slug}`}
                     onClick={() => setExpanded(false)}
@@ -416,7 +423,7 @@ export function GlobalPlayer() {
             <div className="w-full">
               <Waveform
                 peaks={track.waveform_peaks}
-                audioUrl={track.audio}
+                key={track.id} audioUrl={track.audius ? '' : track.audio}
                 currentTime={currentTime}
                 duration={duration || track.duration || 0}
                 onSeek={seek}
@@ -430,8 +437,13 @@ export function GlobalPlayer() {
             </div>
             <TransportControls large />
             <div className="flex items-center gap-4">
-              <LikeButton track={track} />
-              <AddToPlaylistButton track={track} />
+              {track.audius ? <>
+                <SaveSong track={track} />
+                <a href={track.audius.url} target="_blank" rel="noreferrer" className="text-sm text-cielo-400 hover:underline">Abrir en Audius</a>
+              </> : <>
+                <LikeButton track={track} />
+                <AddToPlaylistButton track={track} />
+              </>}
             </div>
           </div>
         </div>

@@ -134,7 +134,8 @@ function updateMediaSession(track: Track) {
   navigator.mediaSession.metadata = new MediaMetadata({
     title: track.title,
     artist: track.artist_name ?? 'Artista AngelsCloud',
-    album: 'AngelsCloud — Music in Heaven',
+    album: track.audius ? 'Audius · AngelsCloud' : 'AngelsCloud — Music in Heaven',
+    artwork: track.audius?.image ? [{ src: track.audius.image }] : [],
   })
 }
 
@@ -149,11 +150,11 @@ export const usePlayerStore = create<PlayerState>()((set, get) => {
     set({ error: null, currentTime: 0, duration: track.duration ?? 0 })
     if (autoplay) {
       void playAudio().then((ok) => {
-        if (!ok) {
+        if (ok === false && get().queue[get().index]?.id === track.id) {
           set({
             isPlaying: false,
             error:
-              'El navegador bloqueó la reproducción automática. Pulsa play para continuar.',
+              'No se pudo iniciar esta canción. Vuelve a intentarlo o pasa a la siguiente.',
           })
         }
       })
@@ -220,7 +221,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => {
     },
 
     next: (manual = true) => {
-      const { queue, index, shuffle, repeat, isPlaying } = get()
+      const { queue, index, shuffle, repeat } = get()
       const target = resolveNextIndex({
         index,
         count: queue.length,
@@ -236,7 +237,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => {
         return
       }
       set({ index: target })
-      startTrack(queue[target], manual ? true : isPlaying)
+      startTrack(queue[target], true)
       persistNow()
     },
 

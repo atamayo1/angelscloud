@@ -97,7 +97,7 @@ export function TermsPage() {
 
 export function PrivacyPage() {
   return (
-    <LegalShell title="Política de privacidad" updated="13 de diciembre de 2026">
+    <LegalShell title="Política de privacidad" updated="14 de diciembre de 2026">
       <Section title="1. Datos que recogemos">
         <ul>
           <li><strong>De tu cuenta:</strong> nombre de usuario, correo electrónico y credenciales (almacenadas con hash).</li>
@@ -120,6 +120,13 @@ export function PrivacyPage() {
           Usamos proveedores de infraestructura para operar: Cloudflare (almacenamiento
           de archivos), Modal (procesamiento de audio), Heroku y Netlify (alojamiento)
           y Mercado Pago (pagos). Solo acceden a los datos necesarios para su función.
+        </p>
+        <p>
+          Para mostrar y reproducir música externa, el navegador consulta Audius y su red de
+          distribución. Reciben la dirección IP y, según la acción, la búsqueda musical,
+          el género o el identificador de la canción. Los marcadores de Audius se guardan
+          en este navegador. La sesión de AngelsCloud y los archivos privados quedan
+          fuera de estas solicitudes.
         </p>
       </Section>
       <Section title="4. Tus derechos">

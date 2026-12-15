@@ -1,3 +1,4 @@
+import { SavedShelf } from '@/presentation/components/catalog/Explore'
 import { Heart, ListMusic, Music2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useLikedTracks } from '@/application/hooks/catalog'
@@ -45,6 +46,8 @@ export function LibraryPage() {
           Subir audio
         </Link>
       </div>
+
+      <SavedShelf />
 
       <Section title="Tus tracks" icon={Music2}>
         {tracks.isLoading && <p className="text-gray-500">Cargando…</p>}

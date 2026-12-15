@@ -18,6 +18,8 @@ export function useSetPublished() {
       tracks.setPublished(id, isPublic),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['tracks'] })
+      void queryClient.invalidateQueries({ queryKey: ['discover'] })
+      void queryClient.invalidateQueries({ queryKey: ['artists'] })
     },
   })
 }

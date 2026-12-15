@@ -1,3 +1,4 @@
+import { exploreAudius } from './audius'
 import type { TrackRepository } from '@/application/ports'
 import type { Track, TrackQuery } from '@/domain/track'
 import { API_URL, type HttpClient } from './client'
@@ -25,6 +26,7 @@ interface LikeResult {
 
 export function createTrackApi(http: HttpClient): TrackRepository {
   return {
+    explore: exploreAudius,
     async list(query?: TrackQuery) {
       try {
         const { data } = await http.get<Paginated<RawTrack> | RawTrack[]>(

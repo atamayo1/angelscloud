@@ -1,4 +1,5 @@
-import { Music2, Search } from 'lucide-react'
+import { Shelf } from '@/presentation/components/catalog/Explore'
+import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDiscover } from '@/application/hooks/catalog'
@@ -37,7 +38,7 @@ export function DiscoverPage() {
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Descubrir</h1>
         <p className="mt-1 text-sm text-gray-400">
-          Música publicada por artistas independientes en AngelsCloud.
+          Escucha a la comunidad de AngelsCloud y descubre música independiente de Audius.
         </p>
       </div>
 
@@ -100,21 +101,14 @@ export function DiscoverPage() {
 
       {tracks.isError && (
         <p className="rounded-2xl border border-ink-700 bg-ink-800/60 p-6 text-sm text-gray-400">
-          No se pudo cargar el catálogo. Inténtalo de nuevo en unos segundos.
+          No se pudieron cargar las publicaciones de la comunidad de AngelsCloud.
         </p>
-      )}
-
-      {tracks.data && tracks.data.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-ink-600 p-12 text-center text-gray-500">
-          <Music2 className="mx-auto mb-3 size-8" />
-          Sin resultados{q || genre ? ' para este filtro' : ''}. Prueba con otro género o búsqueda.
-        </div>
       )}
 
       {tracks.data && tracks.data.length > 0 && (
         <>
           <p className="text-xs text-gray-500">
-            {tracks.data.length} canción{tracks.data.length === 1 ? '' : 'es'}
+            AngelsCloud · {tracks.data.length} canción{tracks.data.length === 1 ? '' : 'es'}
             {q ? ` para «${q}»` : ''}
           </p>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
@@ -123,6 +117,18 @@ export function DiscoverPage() {
             ))}
           </div>
         </>
+      )}
+      {q || genre ? (
+        <Shelf key={genre + ':' + q} grid query={{ genre, q }}
+          title={q ? 'Resultados en Audius' : (GENRES.find(g => g.value === genre)?.label ?? 'Selección')} />
+      ) : (
+        <div className="space-y-10">
+          <Shelf title="Tendencias de la semana" query={{}} />
+          <Shelf title="Artistas por descubrir" query={{ feed: 'underground' }} />
+          <Shelf title="Sonidos latinos" query={{ genre: 'urbano' }} />
+          <Shelf title="Hip hop y rap" query={{ genre: 'hiphop' }} />
+          <Shelf title="Electrónica" query={{ genre: 'electronica' }} />
+        </div>
       )}
     </div>
   )
