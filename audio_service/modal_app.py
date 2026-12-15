@@ -1,177 +1,136 @@
-"""AngelsCloud Audio Service (Modal).
-
-Deploy:
-    pip install modal
-    modal token new
-    modal deploy audio_service/modal_app.py
-
-Heavy audio ML (demucs stems + mastering + analysis) runs here, isolated from
-the Django/Heroku backend to keep its slug small. The Django Celery task calls
-`POST {AUDIO_SERVICE_URL}/process` with JSON:
-    {"kind": "master|stems|metadata", "audio_url": "...", "job_id": 123}
-and expects a JSON object mapping output names to downloadable URLs.
-"""
-from __future__ import annotations
-
+"""AngelsCloud audio. Only Django signs job descriptors and R2 object URLs."""
+import hashlib
+import hmac
 import io
+import json
+import math
 import os
+import subprocess
+import time
+from urllib.parse import urlsplit
 
 import modal
 
 app = modal.App("angelscloud-audio")
-
-image = (
-    modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg")
-    .pip_install(
-        "demucs==4.0.1",
-        "librosa>=0.10",
-        "pedalboard>=0.9",
-        "pyloudnorm>=0.1.1",
-        "soundfile>=0.12",
-        "numpy",
-        "boto3>=1.34",
-        "requests>=2.32",
-        "fastapi[standard]>=0.115",
-    )
-)
-
-TARGET_LUFS = -14.0
-
-R2_ENDPOINT = os.environ.get("R2_ENDPOINT_URL", "")
-R2_BUCKET = os.environ.get("R2_BUCKET", "")
-R2_PUBLIC_BASE = os.environ.get("R2_PUBLIC_BASE", "")
+auth = modal.Secret.from_name("angelscloud-audio-auth")
+base = (modal.Image.debian_slim(python_version="3.12")
+        .apt_install("ffmpeg", "libsndfile1")
+        .pip_install("requests>=2.32", "fastapi[standard]>=0.115", "numpy<2.4",
+                     "soundfile>=0.13", "librosa>=0.11", "pyloudnorm>=0.1.1"))
+stems_image = (base.pip_install("torch==2.5.1+cpu", "torchaudio==2.5.1+cpu",
+                               extra_index_url="https://download.pytorch.org/whl/cpu")
+               .pip_install("demucs==4.0.1")
+               .run_commands("python -c \"from demucs.pretrained import get_model; get_model('htdemucs')\""))
+FILES = {"master": ["master"], "metadata": [], "stems": ["vocals", "drums", "bass", "other"]}
 
 
-def _r2_client():
-    import boto3
-
-    return boto3.client(
-        "s3",
-        endpoint_url=R2_ENDPOINT,
-        aws_access_key_id=os.environ.get("R2_ACCESS_KEY_ID", ""),
-        aws_secret_access_key=os.environ.get("R2_SECRET_ACCESS_KEY", ""),
-        region_name=os.environ.get("R2_REGION", "auto"),
-    )
-
-
-def _upload(data: bytes, key: str, content_type: str = "audio/wav") -> str:
-    """Upload to R2 and return a downloadable URL."""
-    if not R2_BUCKET:
-        # Dev fallback: return a data URL is impractical; return empty marker.
-        return ""
-    client = _r2_client()
-    client.put_object(
-        Bucket=R2_BUCKET, Key=key, Body=data, ContentType=content_type
-    )
-    if R2_PUBLIC_BASE:
-        return f"{R2_PUBLIC_BASE.rstrip('/')}/{key}"
-    return client.generate_presigned_url(
-        "get_object",
-        Params={"Bucket": R2_BUCKET, "Key": key},
-        ExpiresIn=3600,
-    )
+def validate(payload):
+    if not isinstance(payload, dict):
+        return False
+    signature = payload.pop("signature", "")
+    expected = hmac.new(os.environ["AUDIO_SIGNING_KEY"].encode(),
+                        json.dumps(payload, sort_keys=True).encode(), hashlib.sha256).hexdigest()
+    if not isinstance(signature, str) or not hmac.compare_digest(signature, expected):
+        return False
+    if abs(time.time() - payload["ts"]) > 600 or payload["kind"] not in FILES:
+        return False
+    if sorted(payload["targets"]) != sorted(FILES[payload["kind"]]):
+        return False
+    for url in [payload["source"], *payload["targets"].values()]:
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or not (parsed.hostname or "").endswith(".r2.cloudflarestorage.com"):
+            return False
+    return True
 
 
-@app.function(image=image, gpu="T4", timeout=600)
-def separate_stems(audio_bytes: bytes, job_id: int) -> dict[str, str]:
-    """Separate a track into vocals/drums/bass/other using demucs."""
+def decode(url):
+    import numpy as np
+    import requests
+    with requests.get(url, timeout=50, stream=True, allow_redirects=False) as res:
+        if res.status_code != 200:
+            raise ValueError("No se pudo leer el audio.")
+        content = bytearray()
+        for block in res.iter_content(1024 * 512):
+            content.extend(block)
+            if len(content) > 100 * 1024 * 1024:
+                raise ValueError("Archivo demasiado grande.")
+    data = subprocess.run(
+        ["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "pipe",
+         "-i", "pipe:0", "-vn", "-t", "601", "-ac", "2", "-ar", "44100",
+         "-f", "f32le", "pipe:1"], input=bytes(content), capture_output=True,
+        timeout=100, check=True,
+    ).stdout
+    pcm = np.frombuffer(data, dtype="<f4").reshape(-1, 2)
+    if not 44100 <= len(pcm) <= 600 * 44100 or not np.isfinite(pcm).all():
+        raise ValueError("Se requiere audio válido de 1 segundo a 10 minutos.")
+    return pcm.copy()
+
+
+def upload(samples, url):
+    import requests
+    import soundfile as sf
+    buf = io.BytesIO()
+    sf.write(buf, samples, 44100, format="WAV", subtype="PCM_24")
+    response = requests.put(url, data=buf.getvalue(), headers={"Content-Type": "audio/wav"},
+                            timeout=120, allow_redirects=False)
+    if response.status_code not in (200, 201, 204):
+        raise ValueError("No se pudo guardar el resultado.")
+
+
+@app.function(image=stems_image, cpu=2, memory=4096, timeout=1200, max_containers=1, scaledown_window=5)
+def separate(source, targets):
     import torch
     from demucs.apply import apply_model
-    from demucs.audio import save_audio
     from demucs.pretrained import get_model
-    from demucs.separate import load_track
-
-    model = get_model("htdemucs")
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model.to(device)
-    wav = load_track(io.BytesIO(audio_bytes), model.audio_channels, model.samplerate)
+    torch.set_num_threads(2)
+    model = get_model("htdemucs").eval()
+    wav = torch.from_numpy(decode(source)).T
     ref = wav.mean(0)
-    wav = (wav - ref.mean()) / (ref.std() + 1e-8)
-    sources = apply_model(model, wav[None], device=device, progress=True)[0]
-    sources = sources * ref.std() + ref.mean()
-
-    outputs: dict[str, str] = {}
-    for name, source in zip(model.sources, sources, strict=False):
-        buf = io.BytesIO()
-        save_audio(source.cpu(), buf, model.samplerate)
-        url = _upload(buf.getvalue(), f"outputs/{job_id}/stems/{name}.wav")
-        outputs[name] = url
-    return outputs
+    scale = ref.std().clamp_min(1e-8)
+    with torch.inference_mode():
+        parts = apply_model(model, ((wav - ref.mean()) / scale)[None],
+                            device="cpu", shifts=0, split=True, progress=False)[0]
+    for key, part in zip(model.sources, parts, strict=True):
+        upload((part * scale + ref.mean()).T.numpy(), targets[key])
+    return {}
 
 
-@app.function(image=image, timeout=300)
-def master_audio(audio_bytes: bytes, job_id: int) -> dict[str, str]:
-    """Loudness-normalize + limit to deliver a streaming-ready master."""
+def render(payload):
     import numpy as np
     import pyloudnorm as pyln
-    import soundfile as sf
-    from pedalboard import Compressor, Gain, Limiter, Pedalboard
-
-    data, rate = sf.read(io.BytesIO(audio_bytes), always_2d=True)
-    mono = data.mean(axis=1)
-    meter = pyln.Meter(rate)
-    loudness = meter.integrated_loudness(mono)
-    gain_db = TARGET_LUFS - loudness if np.isfinite(loudness) else 0.0
-
-    board = Pedalboard(
-        [Gain(gain_db=gain_db), Compressor(threshold_db=-18, ratio=2.5), Limiter()]
-    )
-    processed = board(data.T, rate).T
-
-    buf = io.BytesIO()
-    sf.write(buf, processed, rate, format="WAV")
-    url = _upload(buf.getvalue(), f"outputs/{job_id}/master.wav")
-    return {"master": url, "input_lufs": str(round(float(loudness), 2))}
-
-
-@app.function(image=image, timeout=300)
-def analyze_audio(audio_bytes: bytes, job_id: int) -> dict[str, str]:
-    """Extract BPM, estimated key, duration and LUFS."""
+    if payload["kind"] == "stems":
+        return separate.remote(payload["source"], payload["targets"])
+    pcm = decode(payload["source"])
+    meter = pyln.Meter(44100)
+    lufs = meter.integrated_loudness(pcm)
+    if not math.isfinite(lufs):
+        raise ValueError("Audio sin señal.")
+    if payload["kind"] == "master":
+        gain = 10 ** ((-14 - lufs) / 20)
+        scaled = pcm * gain
+        # A smooth knee confines peaks without hard clipping.
+        amp = np.abs(scaled)
+        mastered = np.sign(scaled) * np.where(amp < .8, amp, .8 + .09 * np.tanh((amp - .8) / .09))
+        upload(mastered, payload["targets"]["master"])
+        return {"input_lufs": str(round(float(lufs), 2)),
+                "output_lufs": str(round(float(meter.integrated_loudness(mastered)), 2))}
     import librosa
-    import numpy as np
-    import pyloudnorm as pyln
-    import soundfile as sf
-
-    data, rate = sf.read(io.BytesIO(audio_bytes), always_2d=True)
-    mono = data.mean(axis=1)
-    tempo, _ = librosa.beat.beat_track(y=mono, sr=rate)
-    chroma = librosa.feature.chroma_cqt(y=mono, sr=rate)
-    key_index = int(np.argmax(chroma.mean(axis=1)))
-    keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-    meter = pyln.Meter(rate)
-    loudness = meter.integrated_loudness(mono)
-    return {
-        "bpm": str(round(float(np.atleast_1d(tempo)[0]), 2)),
-        "musical_key": keys[key_index],
-        "duration": str(round(len(mono) / rate, 2)),
-        "lufs": str(round(float(loudness), 2)),
-    }
+    mono = pcm.mean(axis=1)[::2]
+    tempo, _ = librosa.beat.beat_track(y=mono, sr=22050)
+    chroma = librosa.feature.chroma_stft(y=mono, sr=22050)
+    note = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][int(chroma.mean(axis=1).argmax())]
+    return {"bpm": str(round(float(np.atleast_1d(tempo)[0]), 2)),
+            "duration": str(round(len(pcm) / 44100, 3)), "lufs": str(round(float(lufs), 2)),
+            "musical_key": note}
 
 
-@app.function(image=image, timeout=600)
-@modal.fastapi_endpoint(method="POST")
+@app.function(image=base, secrets=[auth], timeout=1350, max_containers=2, scaledown_window=5)
+@modal.fastapi_endpoint(method="POST", docs=False)
 def process(payload: dict) -> dict:
-    """HTTP entrypoint called by the Django Celery task."""
-    import requests
-
-    kind = payload.get("kind", "master")
-    job_id = int(payload.get("job_id", 0))
-    audio_url = payload.get("audio_url", "")
-    if not audio_url:
-        return {"error": "audio_url requerido"}
-
-    audio_bytes = requests.get(audio_url, timeout=120).content
-
-    if kind == "stems":
-        return separate_stems.remote(audio_bytes, job_id)
-    if kind == "metadata":
-        return analyze_audio.remote(audio_bytes, job_id)
-    if kind == "master":
-        return master_audio.remote(audio_bytes, job_id)
-    return {"error": f"kind no soportado: {kind}"}
-
-
-@app.local_entrypoint()
-def main() -> None:  # pragma: no cover
-    print("Deploy with: modal deploy audio_service/modal_app.py")
+    from fastapi import HTTPException
+    if not validate(payload):
+        raise HTTPException(status_code=403, detail="Firma no válida.")
+    try:
+        return {"ok": True, "metrics": render(payload)}
+    except Exception:  # noqa: BLE001 - respuesta genérica sin filtrar detalles
+        raise HTTPException(status_code=422, detail="No se pudo procesar el audio.") from None

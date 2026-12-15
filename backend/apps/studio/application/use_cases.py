@@ -37,6 +37,13 @@ def create_studio_job(
     ensure_audio_available()
 
     with transaction.atomic():
+        if audio is not None and audio.size > 100 * 1024 * 1024:
+            raise MissingAudio('El archivo supera el límite de 100 MB.')
+        if track is not None and track.user_id != user.pk:
+            raise MissingAudio('Track no encontrado.')
+        if audio is None and track is None:
+            raise MissingAudio('Envía un archivo o un track existente.')
+        wallets.spend(user, cost)
         resolved = track
         if audio is not None:
             resolved = Track.objects.create(
@@ -44,12 +51,6 @@ def create_studio_job(
                 title=getattr(audio, 'name', 'Sin título'),
                 audio=audio,
             )
-        if resolved is None:
-            raise MissingAudio('Envía un archivo o un track existente.')
-        if resolved.user_id != user.pk:
-            raise MissingAudio('Track no encontrado.')
-
-        wallets.spend(user, cost)
         job = StudioJob.objects.create(
             user=user,
             track=resolved,
@@ -131,13 +132,16 @@ def run_job(
             _apply_track_metadata(job.track, outputs)
     except Exception as exc:  # noqa: BLE001
         job.status = StudioJob.Status.FAILED
-        job.error = str(exc)
+        job.outputs = {}
+        job.error = (
+            str(exc) if settings.ALLOW_AUDIO_STUB else 'No se pudo procesar el audio.'
+        )
         # Si el job falla, los créditos cobrados se devuelven al artista.
         # La reclamación atómica impide procesar/reembolsar entregas duplicadas.
         if wallets is not None and job.credits_cost:
             try:
                 wallets.add(job.user, job.credits_cost)
-            except Exception as refund_exc:  # noqa: BLE001
-                job.error = f'{exc} | refund failed: {refund_exc}'
+            except Exception:  # noqa: BLE001
+                job.error = 'El reembolso está pendiente de revisión.'
     finally:
         job.save(update_fields=['status', 'outputs', 'error', 'updated_at'])

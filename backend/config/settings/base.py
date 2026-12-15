@@ -159,6 +159,11 @@ CELERY_TIMEZONE = TIME_ZONE
 # El simulador se habilita exclusivamente en los settings de desarrollo.
 AUDIO_SERVICE_URL = env('AUDIO_SERVICE_URL', default='')
 ALLOW_AUDIO_STUB = False
+AUDIO_SIGNING_KEY = env('AUDIO_SIGNING_KEY', default='')
+FRONTEND_URL = env('FRONTEND_URL', default='https://angelscloud.netlify.app')
+MERCADOPAGO_ACCESS_TOKEN = env('MERCADOPAGO_ACCESS_TOKEN', default='')
+MERCADOPAGO_WEBHOOK_SECRET = env('MERCADOPAGO_WEBHOOK_SECRET', default='')
+MERCADOPAGO_COLLECTOR_ID = env('MERCADOPAGO_COLLECTOR_ID', default='')
 
 # URL pública del backend (para pasar URLs absolutas de audio al Audio Service).
 BACKEND_BASE_URL = env('BACKEND_BASE_URL', default='http://localhost:8000')
@@ -184,6 +189,9 @@ if R2_BUCKET:
             'region_name': env('R2_REGION', default='auto'),
             'default_acl': None,
             'querystring_auth': True,
+            'signature_version': 's3v4',
+            'addressing_style': 'path',
+            'querystring_expire': 3600,
             'file_overwrite': False,
         },
     }

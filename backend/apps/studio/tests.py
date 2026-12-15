@@ -244,7 +244,7 @@ class StudioUnavailableTests(APITestCase):
         self.assertEqual(job.outputs, {})
         self.assertEqual(wallets.get_or_create(self.user).credits, 5)
 
-    @override_settings(AUDIO_SERVICE_URL='https://audio.example.test')
+    @override_settings(AUDIO_SERVICE_URL='https://audio.example.test', AUDIO_SIGNING_KEY='test', R2_BUCKET='test')
     def test_configured_service_can_queue_without_stub(self):
         track = Track.objects.create(user=self.user, title='t')
         queue = FakeQueue()

@@ -1,3 +1,4 @@
+from django.core.files.storage import default_storage
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -24,6 +25,20 @@ class StudioJobSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = fields
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Generar enlaces frescos al abrir el trabajo, nunca persistir la firma.
+        prefix = f'outputs/{instance.pk}/'
+        data['outputs'] = {
+            name: default_storage.url(value) if (
+                isinstance(value, str) and value.startswith(prefix)
+                and value == f'{prefix}{name}.wav'
+                and name in {'master', 'vocals', 'drums', 'bass', 'other'}
+            ) else value
+            for name, value in (instance.outputs or {}).items()
+        }
+        return data
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_source_audio(self, obj):
