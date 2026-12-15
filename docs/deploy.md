@@ -56,7 +56,7 @@ heroku config:set -a angelscloud-api \
   R2_ENDPOINT_URL=https://<account_id>.r2.cloudflarestorage.com R2_REGION=auto \
   BACKEND_BASE_URL=https://angelscloud-api.herokuapp.com \
   MERCADOPAGO_CHECKOUT_BASE=https://www.mercadopago.com/checkout \
-  MERCADOPAGO_SANDBOX=False
+  MERCADOPAGO_SANDBOX=True
 
 # Deploy del monorepo (backend/ como raíz de la app)
 git subtree push --prefix backend heroku main
@@ -131,7 +131,7 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
       (gate `ensure_audio_available`; stub solo en desarrollo)
 - [x] Con R2 y Modal conectados, subir audio y comprobar el resultado
       descargado (master y stems servidos desde R2, HTTP 206)
-- [ ] Comprar pack (checkout stub) y ver créditos
+- [ ] Validar Checkout Pro y el abono único de créditos con el comercio de AngelsCloud.
 
 ---
 
@@ -140,10 +140,32 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
 - Heroku **sin free tier** (~$5–7/mes por dyno). Web + worker = 2 dynos.
 - Si el build de Heroku crece por dependencias, recuerda: **el ML vive en Modal**,
   no en el dyno.
-- Mercado Pago: reemplazar el stub de `CheckoutView`/`WebhookView` por el SDK
-  oficial y validar firma del webhook antes de producción.
+- Los avisos de Mercado Pago requieren firma y verificación directa por la API.
 - **Redis `rediss://` (Heroku):** la URL viene con TLS y certificado de CA
   privada. `config/settings/base.py` ya declara `ssl_cert_reqs=CERT_NONE`
   para broker/backend de Celery (sin eso el worker se cae al arrancar).
 - **Dynos:** Heroku ya no ofrece Eco para apps nuevas; el mínimo actual es
   Basic. Web+worker Basic + Postgres essential-0 + Redis mini ≈ $22/mes.
+
+## Checkout Pro Colombia
+
+1. Crear o seleccionar la aplicación **AngelsCloud** en Mercado Pago Developers.
+   Elegir Checkout Pro para cobros propios en COP. Mantener AutoCV independiente.
+2. En Webhooks de esa aplicación, seleccionar Pagos y configurar la URL de producción
+   `https://angelscloud-api-72f942218fea.herokuapp.com/api/billing/webhook/`.
+   La clave de firma es distinta del token de acceso.
+3. Configurar exclusivamente en Heroku `MERCADOPAGO_ACCESS_TOKEN`,
+   `MERCADOPAGO_COLLECTOR_ID` (ID del vendedor), `MERCADOPAGO_WEBHOOK_SECRET` y
+   `FRONTEND_URL=https://angelscloud.netlify.app`. Establecer
+   `MERCADOPAGO_SANDBOX=False` solo tras verificar el comercio y el destino.
+4. Comprobar el enlace de checkout sin completar una compra. Un pago real requiere
+   autorización aparte. Verificar el saldo inicial y final, la notificación de
+   pago aprobado y la ausencia de doble abono al reenviarla. La vuelta a
+   `/credits` nunca aprueba pagos. Revisar manualmente contracargos y devoluciones
+   de operaciones previamente acreditadas.
+5. Para suspender nuevas ventas, mantener el webhook activo y desactivar los
+   paquetes en Django Admin. No quitar la clave de firma con pagos en curso.
+
+Mientras falte la configuración o siga activo el modo de prueba, la API de
+producción no inicia compras ni permite la confirmación manual. El simulador
+local requiere la configuración de desarrollo y `MERCADOPAGO_SANDBOX=True`.

@@ -55,17 +55,15 @@ cd frontend && netlify deploy --prod --build
 (`https://angelscloud-api-72f942218fea.herokuapp.com`); cualquier cambio
 exige re-desplegar el frontend (Vite incrusta la URL en el build).
 
-## Credenciales pendientes (bloquean producción plena)
+## Continuidad del proyecto
 
-| Integración | Qué falta | Efecto hoy |
-|---|---|---|
-| Netlify | Apagar SSO login en el dashboard del sitio | El sitio responde 401 al público |
-| Cloudflare R2 | Bucket `angelscloud` + token Object Read&Write → variables `R2_*` en Heroku y secreto `r2` en Modal | El audio subido no se sirve en prod (`/media/` 404) |
-| Modal | Método de pago (GPU T4) y `modal deploy` | Master/stems corren el stub local |
-| Mercado Pago | SDK oficial + firma de webhook | Checkout/confirmación en sandbox |
-| Correos | `soporte@` / `privacidad@` / `derechos@angelscloud.com` | Los textos legales usan placeholders |
+Al retomar, contrastar el plan maestro de AngelsCloud en Obsidian con Git,
+Heroku y la guía de despliegue. Registrar al cierre de cada hito las pruebas
+efectuadas, la versión activa, las tareas pendientes y el siguiente paso.
+No incluir claves, datos de clientes ni enlaces firmados.
 
-Al completar R2: avisar para cablear `modal.Secret.from_name("r2")` en
-`audio_service/modal_app.py`, re-desplegar Modal y fijar `AUDIO_SERVICE_URL`
-en Heroku. Nunca pegar secretos en el chat: configurarlos directamente en
-el CLI con la salida redirigida (`>/dev/null`).
+Netlify es público. El backend en Heroku usa el bucket privado de R2 y envía
+a Modal enlaces firmados por trabajo. No copiar las claves de R2 a Modal.
+Para cobros, seguir la sección de Checkout Pro en `deploy.md`. El simulador
+solo está disponible en desarrollo. Aún hay que confirmar los correos de las
+páginas legales antes del lanzamiento comercial.

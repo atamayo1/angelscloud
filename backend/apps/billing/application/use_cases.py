@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from uuid import uuid4
 
-from ..domain import BillingError
+from django.db import transaction
+
+from ..domain import BillingError, GatewayUnavailable
 from ..models import CreditPack, Payment
 from .ports import (
     PaymentGateway,
@@ -23,9 +26,6 @@ class InvalidWebhook(BillingError):
 
 class InvalidPayment(BillingError):
     """Payment does not exist or does not belong to the user."""
-
-
-APPROVED_STATUSES = {'approved', 'success', 'succeeded'}
 
 
 @dataclass(frozen=True)
@@ -48,6 +48,7 @@ def create_checkout(
     if pack is None:
         raise InvalidPack('Pack inválido.')
 
+    gateway.ensure_available()
     payment = Payment.objects.create(
         user=user,
         amount_cop=pack.price_cop,
@@ -55,11 +56,19 @@ def create_checkout(
         status=Payment.Status.PENDING,
     )
 
-    session = gateway.create_checkout(
-        payment_id=payment.pk,
-        amount_cop=pack.price_cop,
-        credits=pack.credits,
-    )
+    reference = f'ac-{payment.pk}-{uuid4().hex}'
+    payment.external_ref = reference
+    payment.save(update_fields=['external_ref'])
+    try:
+        session = gateway.create_checkout(
+            payment_id=payment.pk, amount_cop=payment.amount_cop,
+            credits=payment.credits, reference=reference,
+        )
+    except GatewayUnavailable:
+        Payment.objects.filter(pk=payment.pk, status=Payment.Status.PENDING).update(
+            status=Payment.Status.REJECTED,
+        )
+        raise
     return CheckoutResult(
         payment_id=payment.pk,
         init_point=session.init_point,
@@ -68,54 +77,37 @@ def create_checkout(
     )
 
 
-def _payment_reference(payload: dict) -> str:
-    data = payload.get('data') or {}
-    reference = (
-        payload.get('external_reference')
-        or payload.get('payment_id')
-        or data.get('external_reference')
-        or data.get('id')
-        or ''
-    )
-    return str(reference)
-
-
-def _webhook_status(payload: dict) -> str:
-    data = payload.get('data') or {}
-    return str(payload.get('status') or data.get('status') or 'approved').lower()
-
-
+@transaction.atomic
 def process_webhook(
-    payload: dict,
-    *,
-    webhooks: WebhookRepository,
-    payments: PaymentRepository,
+    payload: dict, *, webhooks: WebhookRepository, payments: PaymentRepository,
     wallets: WalletRepository,
 ) -> WebhookResult:
-    external_id = str(
-        payload.get('id') or (payload.get('data') or {}).get('id') or ''
-    )
+    # Only called with verified provider data or the dev-only confirmation.
+    external_id = str(payload.get('id') or '')
     if not external_id:
-        raise InvalidWebhook('Falta el id del webhook.')
-
-    created = webhooks.record(
-        provider='mercadopago', external_id=external_id, payload=payload
-    )
-    if not created:
+        raise InvalidWebhook()
+    if payload.get('status') == 'approved':
+        reference = payload.get('external_reference')
+        if external_id.startswith('live-'):
+            parts = reference.split('-') if isinstance(reference, str) else []
+            if len(parts) != 3 or parts[0] != 'ac' or not parts[1].isdigit() or len(parts[1]) > 18:
+                raise InvalidWebhook()
+            payment = payments.get(parts[1])
+            if (not payment or payment.reference != reference
+                    or payment.amount_cop != payload.get('amount_cop')):
+                raise InvalidWebhook()
+        else:
+            payment = payments.get(payload.get('payment_id'))
+            if not payment:
+                raise InvalidWebhook()
+    else:
+        return WebhookResult(duplicate=False)
+    if not webhooks.record(provider='mercadopago', external_id=external_id, payload=payload):
         return WebhookResult(duplicate=True)
-
-    reference = _payment_reference(payload)
-    payment = payments.get(reference) if reference else None
-    if (
-        payment is not None
-        and _webhook_status(payload) in APPROVED_STATUSES
-        and payment.status != Payment.Status.APPROVED
-    ):
-        approved, changed = payments.approve(payment.id)
-        if changed:
-            wallets.add(approved.user, approved.credits)
-
-    return WebhookResult(duplicate=False)
+    approved, changed = payments.approve(payment.id)
+    if changed:
+        wallets.add(approved.user, approved.credits)
+    return WebhookResult(duplicate=not changed)
 
 
 def confirm_sandbox_checkout(

@@ -11,8 +11,8 @@ Guía operativa para agentes de código que trabajen en este repositorio.
   de arquitectura registrada en `docs/ARCHITECTURE.md`.
 - **Audio IA:** servicio en **Modal** (demucs, mastering DSP, librosa).
 - **Datos:** Heroku Postgres + Heroku Redis (`rediss://`, ver nota en
-  `docs/deploy.md`) · archivos en **Cloudflare R2** (pendiente de credenciales).
-- **Pagos:** Mercado Pago en modo sandbox (pendiente SDK real).
+  `docs/deploy.md`) · archivos en **Cloudflare R2** privado (integrado, URLs firmadas para Modal).
+- **Pagos:** Checkout Pro con SDK oficial. Simulador solo en desarrollo.
 
 ## Comandos
 
@@ -56,9 +56,12 @@ cd frontend && npm test && npm run lint && npm run build
 - Frontend: `cd frontend && netlify deploy --prod --build` (el sitio no está
   conectado por git; `VITE_API_URL` debe apuntar al host real de Heroku con hash).
 
-## Pendientes que bloquean producción (ver DEVELOPMENT.md)
+## Continuidad y pendientes
 
-1. Apagar SSO en Netlify (hoy el sitio responde 401 al público).
-2. Bucket + token de Cloudflare R2 y variables `R2_*`.
-3. Método de pago en Modal para GPU T4; luego `AUDIO_SERVICE_URL`.
-4. Mercado Pago real (SDK oficial + firma de webhook).
+- Al retomar AngelsCloud, consultar en la bóveda de Obsidian la sección vigente
+  de `01 - Projects/🚀 AngelsCloud - Master Plan.md` y contrastarla con el código y el despliegue.
+- Al cerrar cada hito, actualizar esa sección con la fecha, las versiones, lo
+  verificado, las decisiones pendientes y el siguiente paso. Conservar el historial.
+  No guardar secretos, enlaces firmados ni datos de compradores.
+- Netlify, R2 y Modal ya están conectados. Consultar `docs/deploy.md` para activar
+  y comprobar Mercado Pago. No usar credenciales de otra aplicación.

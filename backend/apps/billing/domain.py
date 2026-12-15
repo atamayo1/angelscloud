@@ -18,3 +18,11 @@ def ensure_sufficient_credits(balance: int, amount: int) -> None:
         raise InsufficientCredits(
             f'Necesitas {amount} crédito(s) y tienes {balance}.'
         )
+
+
+class GatewayUnavailable(BillingError):
+    """Checkout is disabled or the provider cannot answer safely."""
+
+
+class InvalidNotification(BillingError):
+    """Payment proof could not be validated."""

@@ -32,8 +32,10 @@ class CheckoutSession:
 class PaymentGateway(Protocol):
     provider: str
 
+    def ensure_available(self) -> None: ...
+
     def create_checkout(
-        self, *, payment_id: int, amount_cop: int, credits: int
+        self, *, payment_id: int, amount_cop: int, credits: int, reference: str
     ) -> CheckoutSession: ...
 
 
@@ -50,6 +52,8 @@ class PaymentRecord:
     user: object
     credits: int
     status: str
+    amount_cop: int
+    reference: str
 
 
 class PaymentRepository(Protocol):

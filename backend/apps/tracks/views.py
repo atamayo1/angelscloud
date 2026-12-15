@@ -1,7 +1,7 @@
 from django.db.models import F, Max, Q
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
-from rest_framework import generics, status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, serializers, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
@@ -100,7 +100,7 @@ class TrackDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class TrackLikeToggleView(APIView):
-    @extend_schema(responses=LikeToggleSerializer)
+    @extend_schema(request=None, responses=LikeToggleSerializer)
     def post(self, request, pk):
         track = get_object_or_404(_visible_tracks(request), pk=pk)
         like, created = TrackLike.objects.get_or_create(user=request.user, track=track)
@@ -112,7 +112,7 @@ class TrackLikeToggleView(APIView):
 
 
 class RegisterPlayView(APIView):
-    @extend_schema(responses=PlayRegisterSerializer)
+    @extend_schema(request=None, responses=PlayRegisterSerializer)
     def post(self, request, pk):
         track = get_object_or_404(_visible_tracks(request), pk=pk)
         ListeningEvent.objects.create(user=request.user, track=track)
@@ -126,6 +126,7 @@ def _serialize_tracks_in_order(request, tracks):
 
 
 class LikedTracksView(APIView):
+    @extend_schema(responses=TrackSerializer(many=True))
     def get(self, request):
         likes = (
             TrackLike.objects.filter(user=request.user)
@@ -137,6 +138,7 @@ class LikedTracksView(APIView):
 
 
 class RecentlyPlayedView(APIView):
+    @extend_schema(responses=TrackSerializer(many=True))
     def get(self, request):
         events = (
             ListeningEvent.objects.filter(user=request.user)
@@ -183,6 +185,10 @@ class PlaylistDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class PlaylistTrackAddView(APIView):
+    @extend_schema(
+        request=inline_serializer('PlaylistTrackInput', fields={'track_id': serializers.IntegerField()}),
+        responses={201: PlaylistDetailSerializer},
+    )
     def post(self, request, pk):
         playlist = get_object_or_404(
             Playlist.objects.filter(user=request.user), pk=pk
@@ -209,6 +215,7 @@ class PlaylistTrackAddView(APIView):
 
 
 class PlaylistTrackRemoveView(APIView):
+    @extend_schema(request=None, responses={204: None})
     def delete(self, request, pk, track_id):
         playlist = get_object_or_404(
             Playlist.objects.filter(user=request.user), pk=pk

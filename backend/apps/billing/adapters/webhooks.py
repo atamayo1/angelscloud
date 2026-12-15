@@ -9,6 +9,6 @@ class DjangoWebhookRepository:
         _, created = WebhookEvent.objects.get_or_create(
             provider=provider,
             external_id=external_id,
-            defaults={'payload': payload},
+            defaults={'payload': payload, 'processed': True},
         )
         return created

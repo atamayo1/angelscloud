@@ -59,7 +59,7 @@ ReactTS (Netlify) ──REST/JWT──► Django+DRF (Heroku web dyno)
 
 1. Front sube audio (multipart o presign a R2).
 2. `POST /api/studio/jobs/` → descuenta crédito, crea `StudioJob(queued)`.
-3. Celery `run_studio_job` → llama `AUDIO_SERVICE_URL/process`.
+3. Celery `run_studio_job` → llama la URL completa de Modal configurada en `AUDIO_SERVICE_URL`.
 4. Modal: demucs (stems) / pedalboard+pyloudnorm (master) / librosa (metadata) → R2.
 5. Job `done` con `outputs` (URLs). Front hace polling y muestra antes/después.
 

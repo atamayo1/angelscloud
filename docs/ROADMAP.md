@@ -21,8 +21,8 @@
 - [x] Catálogo: tendencias, recientes, géneros, búsqueda (título/artista), recientes del usuario
 - [x] Likes, playlists (crear/detalle/añadir/quitar), historial y `play_count`
 - [x] Seed demo local (`seed_demo`: TonyAR, AUREONIK, Nova Reyes + audio generado)
-- [ ] **Producción:** R2 para servir audio real (hoy `/media/` no se sirve en prod),
-      seed demo en prod solo tras R2 (`--allow-production`)
+- [x] Audio de producción servido por el bucket privado R2.
+- [ ] Decidir si se publica un catálogo de ejemplo.
 
 Validación 2026-12-14: 40 tests backend + 13 frontend, builds/lints limpios,
 reproducción real en Chrome (desktop, detalle con waveform, móvil 390px, modo claro).
@@ -32,15 +32,16 @@ reproducción real en Chrome (desktop, detalle con waveform, móvil 390px, modo 
 - [x] API Django desplegada (Heroku web+worker, Postgres, Redis, migraciones)
 - [x] Auth JWT + bono de créditos · catálogo/likes/playlists/historial persistidos
 - [x] Swagger/OpenAPI limpio (`check --deploy` con 0 issues) y portada en `/`
-- [ ] R2 + uploads firmados · Modal con pago (GPU T4) · `AUDIO_SERVICE_URL`
-- [ ] Mercado Pago real (SDK oficial + firma de webhook) — hoy sandbox
+- [x] R2 privado y Modal en CPU conectados a Heroku mediante firmas por trabajo.
+- [x] Integración de Checkout Pro con SDK y notificaciones firmadas.
+- [ ] Vincular el comercio de AngelsCloud y verificar el primer pago autorizado.
 - [ ] Verificación de email, recuperación de contraseña, OAuth Google
 - [x] Portada y /studio accesibles sin sesión de Netlify (HTTP 200)
 
 ## Fase 4 — Ecosistema artista 🚧
 
 - [x] Interfaz del Estudio IA para master A/B, stems y metadata. Simulador solo en desarrollo.
-- [ ] Verificar un resultado real con Modal y el bucket privado `angelscloud` de R2.
+- [x] Verificar un resultado real con Modal y el bucket privado `angelscloud` de R2.
 - [ ] Pipeline FFmpeg (transcodificación, waveform auto, thumbnails)
 - [ ] «Cover» generativa (bloqueada en API hasta existir en Modal)
 - [ ] Creator Studio con analíticas reales (plays/likes ya se registran)

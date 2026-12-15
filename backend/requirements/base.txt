@@ -11,3 +11,5 @@ redis>=5.2
 django-storages[boto3]>=1.14
 whitenoise>=6.7
 gunicorn>=23
+
+mercadopago==3.7.0
