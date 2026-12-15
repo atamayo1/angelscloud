@@ -49,12 +49,16 @@ cd frontend && npm test && npm run lint && npm run build
   no quitar). `cover` sigue bloqueado hasta implementarlo en Modal.
 - Nunca commitear secretos. Rotar cualquier secreto que aparezca en logs.
 
-## Despliegue
+## Ramas y despliegue
 
-- Backend: `git subtree push --prefix backend heroku main` (migraciones corren
-  en el release phase). Detalle completo en `docs/deploy.md`.
-- Frontend: `cd frontend && netlify deploy --prod --build` (el sitio no está
-  conectado por git; `VITE_API_URL` debe apuntar al host real de Heroku con hash).
+- Desarrollar en `dev`. Para publicar, promover los cambios comprobados a `prod`
+  mediante una solicitud de cambios de `dev` a `prod`. GitHub conserva `main`
+  como rama predeterminada. Elegir explícitamente la rama de destino.
+- La integración continua prueba las tres ramas. El despliegue es manual desde
+  `prod` limpia y sincronizada con `origin/prod`. Seguir `docs/deploy.md`.
+  Heroku recibe solo `backend/` en su rama remota `main`.
+- En desarrollo usar servicios locales y pagos simulados. Evitar las credenciales
+  de producción. No hay un servidor de pruebas independiente conectado a `dev`.
 
 ## Continuidad y pendientes
 

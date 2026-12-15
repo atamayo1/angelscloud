@@ -7,14 +7,32 @@ Modal (audio/IA) + Postgres/Redis (Heroku) + Cloudflare R2**.
 
 ---
 
-## 0. GitHub
+## 0. Ramas y publicación
+
+- `dev` reúne los cambios en desarrollo. Probar en local con la API de desarrollo,
+  los archivos locales y la simulación de pagos. Esta rama no tiene infraestructura propia.
+- `prod` identifica el código aprobado para publicar. Para promover una versión,
+  abrir una solicitud de `dev` a `prod`, revisar los cambios y esperar a que
+  pasen ambas pruebas de CI antes de integrar.
+- `main` se conserva como rama predeterminada de GitHub. La CI comprueba las tres
+  ramas. Ni los pushes ni las fusiones publican automáticamente.
+
+Para una publicación manual, empezar desde la raíz del repositorio y comprobar
+que el código coincide con la versión aprobada. Detenerse si falla un paso.
 
 ```bash
-gh auth status           # debe estar logueado como atamayo1
-gh repo create atamayo1/angelscloud --public --source=. --remote=origin --push
+git fetch origin &&
+git switch prod &&
+git merge --ff-only origin/prod &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/prod)" &&
+test -z "$(git status --porcelain)" &&
+git log -1 --oneline
 ```
 
-Subidas posteriores: `git push origin main`.
+Publicar solo los componentes que cambiaron. El destino `heroku main` pertenece
+al remoto de Heroku y recibe el subárbol `backend/` de `prod`. Las instrucciones
+de alta de recursos son para la instalación inicial. No repetirlas para actualizar
+una aplicación existente. Tras comprobar el despliegue, volver a `dev`.
 
 ---
 
@@ -33,7 +51,7 @@ Subidas posteriores: `git push origin main`.
 > cuenta con un método de pago en https://heroku.com/verify antes de crear la
 > primera app (`verification_required`). Es una política anti-abuso de Heroku a
 > nivel cuenta — no se puede ocultar ni saltar desde la app. Solo se cobra si
-> levantas dynos/add-ons (Eco ≈ $5/mes por dyno). Hecho esto, el resto de esta
+> levantas dynos/add-ons (Basic ≈ $7/mes por dyno). Hecho esto, el resto de esta
 > guía corre en minutos.
 
 ```bash
@@ -45,24 +63,25 @@ heroku buildpacks:set heroku/python -a angelscloud-api
 heroku addons:create heroku-postgresql:essential-0 -a angelscloud-api
 heroku addons:create heroku-redis:mini -a angelscloud-api
 
-# Config vars
+# Config vars (SECRET_KEY y tokens se generan/pagan fuera del repo; nunca en claro aquí)
 heroku config:set -a angelscloud-api \
   DJANGO_SETTINGS_MODULE=config.settings.prod \
   SECRET_KEY="<genera-uno-largo>" \
-  ALLOWED_HOSTS=angelscloud-api.herokuapp.com \
+  ALLOWED_HOSTS=.herokuapp.com \
   CORS_ALLOWED_ORIGINS=https://<tu-sitio>.netlify.app \
-  CSRF_TRUSTED_ORIGINS=https://<tu-sitio>.netlify.app \
+  CSRF_TRUSTED_ORIGINS=https://<tu-sitio>.netlify.app,https://<tu-app>.herokuapp.com \
   R2_BUCKET=angelscloud R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... \
   R2_ENDPOINT_URL=https://<account_id>.r2.cloudflarestorage.com R2_REGION=auto \
-  BACKEND_BASE_URL=https://angelscloud-api.herokuapp.com \
-  MERCADOPAGO_CHECKOUT_BASE=https://www.mercadopago.com/checkout \
-  MERCADOPAGO_SANDBOX=True
+  BACKEND_BASE_URL=https://<tu-app>.herokuapp.com \
+  MERCADOPAGO_CHECKOUT_BASE=https://www.mercadopago.com/checkout
+# MERCADOPAGO_SANDBOX=True solo durante la instalación inicial; en producción
+# real se pasa a False tras verificar el comercio (ver "Checkout Pro Colombia").
 
-# Deploy del monorepo (backend/ como raíz de la app)
-git subtree push --prefix backend heroku main
+# Desde prod verificada en el paso 0, solo si cambió backend/
+git subtree push --prefix backend heroku prod:main
 
-# Dynos: web + worker (Celery) en Eco (~$5/mes c/u; duermen tras inactividad)
-heroku ps:scale web=1:eco worker=1:eco -a angelscloud-api
+# Dynos: web + worker (Celery) en Basic (mínimo actual, ~$7/mes c/u)
+heroku ps:scale web=1 worker=1 -a angelscloud-api
 
 # Seed de packs de créditos (una sola vez)
 heroku run -a angelscloud-api python manage.py loaddata apps/billing/fixtures/credit_packs.json
@@ -75,38 +94,42 @@ heroku run -a angelscloud-api python manage.py createsuperuser
 
 ## 3. Audio Service en Modal
 
+Modelo vigente: **Django firma cada job (HMAC) y genera las URLs prefirmadas
+de R2** (lectura de la fuente y escritura de resultados); Modal solo valida
+la firma, procesa y sube a esas URLs. Modal **no** guarda credenciales R2:
+su único secreto es la clave de firma compartida.
+
 ```bash
 pip install modal
 modal token new
+# La MISMA clave en ambos lados (generarla fuera del repo, no imprimirla):
+modal secret create angelscloud-audio-auth AUDIO_SIGNING_KEY="<clave>"
+heroku config:set -a angelscloud-api AUDIO_SIGNING_KEY="<misma-clave>"
 modal deploy audio_service/modal_app.py
-# Copia la URL del endpoint /process y guárdala:
-heroku config:set -a angelscloud-api AUDIO_SERVICE_URL=https://<...>.modal.run
+# Copia la URL del endpoint `process` (sin sufijo /process) que imprime el deploy:
+heroku config:set -a angelscloud-api AUDIO_SERVICE_URL=https://<workspace>--angelscloud-audio-process.<region>.modal.run
 ```
 
-Variables R2 deben existir también en el entorno de Modal (secrets):
-`modal secret create r2 R2_BUCKET=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_ENDPOINT_URL=...`
-y referenciarlas en las funciones (ajustar `modal_app.py` si usas `modal.Secret`).
+Sin `AUDIO_SERVICE_URL` + `AUDIO_SIGNING_KEY` + `R2_BUCKET`, el Estudio
+responde no-disponible sin cobrar (gate `ensure_audio_available`); el stub
+solo existe con `ALLOW_AUDIO_STUB=True` en desarrollo.
 
 ---
 
 ## 4. Frontend en Netlify
 
-Arreglo de permisos del CLI (una vez):
+Desde `prod` verificada en el paso 0, comprobar que el proyecto enlazado es
+`angelscloud.netlify.app`. Vite incorpora la URL de la API durante la compilación.
 
 ```bash
-sudo chown -R "$(whoami)" ~/Library/Preferences/netlify
-```
-
-```bash
-netlify login
 cd frontend
-netlify init            # o: netlify sites:create --name angelscloud
-netlify env:set VITE_API_URL https://angelscloud-api.herokuapp.com
-netlify deploy --prod --dir=dist
+netlify status
+VITE_API_URL=https://angelscloud-api-72f942218fea.herokuapp.com npm run build &&
+netlify deploy --prod --dir=dist --no-build
 ```
 
-Alternativa: conectar el repo en Netlify con **Base directory = `frontend`**,
-build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
+Si se conecta el repositorio a Netlify en el futuro, seleccionar `prod` como
+rama de producción, `frontend` como directorio base y `dist` como salida.
 
 ---
 

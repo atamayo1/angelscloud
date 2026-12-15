@@ -41,19 +41,15 @@ backend/.venv/bin/ruff check backend/apps backend/config
 cd frontend && npm test && npm run lint && npm run build
 ```
 
-## Despliegue (resumen — detalle en docs/deploy.md)
+## Ramas
 
-```bash
-# Backend (Heroku, subtree del monorepo)
-git subtree push --prefix backend heroku main
+Trabajar en `dev` o integrar las ramas de trabajo en `dev`. Usar los servicios
+locales descritos arriba. GitHub comprueba el frontend y el backend en cada
+push y solicitud dirigida a `dev`, `prod` o `main`.
 
-# Frontend (Netlify)
-cd frontend && netlify deploy --prod --build
-```
-
-`VITE_API_URL` en Netlify debe ser el host **real** de Heroku
-(`https://angelscloud-api-72f942218fea.herokuapp.com`); cualquier cambio
-exige re-desplegar el frontend (Vite incrusta la URL en el build).
+Para una entrega, abrir una solicitud de `dev` hacia `prod` y revisar las pruebas.
+La publicación sigue siendo manual. Ver [la guía de despliegue](deploy.md)
+antes de actualizar Netlify, Heroku o Modal.
 
 ## Continuidad del proyecto
 
