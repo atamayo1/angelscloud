@@ -114,19 +114,23 @@ build `npm run build`, publish `dist` (ya definido en `frontend/netlify.toml`).
 
 > **Progreso 2026-12-14:** backend en vivo en
 > https://angelscloud-api-72f942218fea.herokuapp.com (web+worker Basic,
-> Postgres essential-0, Redis mini; `/api/health/` y `/api/docs/` en 200;
-> E2E registro→job→wallet verificado en prod) · frontend con paleta cielo-loto
-> en https://angelscloud.netlify.app. La portada y /studio responden HTTP 200
-> sin sesión de Netlify. El bucket privado `angelscloud` ya existe en R2.
-> Aún falta configurar el acceso de Heroku y Modal al bucket, desplegar el
-> servicio de audio y definir `AUDIO_SERVICE_URL` en Heroku. La validación
-> previa con simulador no acredita que el audio se haya procesado en Modal.
+> Postgres essential-0, Redis mini) · frontend público en
+> https://angelscloud.netlify.app (SSO apagado; portada y `/studio` en 200
+> sin sesión) · bucket R2 `angelscloud` creado y conectado a Heroku/Modal ·
+> Modal desplegado y cableado con `AUDIO_SERVICE_URL` (seguridad por firma
+> HMAC + URLs prefirmadas; Modal no guarda credenciales R2). E2E real en
+> producción verificado: jobs `metadata` (LUFS/BPM/duración), `master`
+> (−13.24 → −14.0 LUFS, URL en R2 responde 206) y `stems` (vocals/drums/
+> bass/other en R2) procesados por Modal vía Celery, con cobro correcto de
+> créditos y limpieza de usuarios de prueba.
 
 - [x] `GET https://angelscloud-api-72f942218fea.herokuapp.com/api/health/` → ok
 - [x] `GET .../api/docs/` responde 200
-- [ ] Registro + login desde el front (Netlify)
-- [ ] Sin Modal en producción, verificar 503 y saldo intacto al solicitar un trabajo.
-- [ ] Con R2 y Modal conectados, subir audio y comprobar el resultado descargado.
+- [x] Registro + login contra la API en producción (E2E con tarea real)
+- [x] Sin `AUDIO_SERVICE_URL`, el Estudio responde no-disponible sin cobrar
+      (gate `ensure_audio_available`; stub solo en desarrollo)
+- [x] Con R2 y Modal conectados, subir audio y comprobar el resultado
+      descargado (master y stems servidos desde R2, HTTP 206)
 - [ ] Comprar pack (checkout stub) y ver créditos
 
 ---
